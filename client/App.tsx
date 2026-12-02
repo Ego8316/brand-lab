@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Moodboard, MoodboardInput } from "../shared/types";
 import { CircleHelp, Images, Plus, FileJson } from "lucide-react";
+import { AssetWorkshop } from "./AssetWorkshop";
 import { Compare } from "./Compare";
 import { Columns2 } from "lucide-react";
 import { Create } from "./Create";
@@ -21,7 +22,7 @@ export default function App() {
   const [selected, setSelected] = useState<Moodboard | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState<
-    "gallery" | "scratch" | "json" | "help" | "compare"
+    "gallery" | "scratch" | "json" | "help" | "compare" | "assets"
   >("gallery");
   const [examples, setExamples] = useState<Moodboard[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -107,6 +108,13 @@ export default function App() {
           </button>
           <button
             className={s.navButton}
+            aria-current={!selected && page === "assets" ? "page" : undefined}
+            onClick={() => navigate("assets")}
+          >
+            <Images size={18} /> Asset workshop
+          </button>
+          <button
+            className={s.navButton}
             aria-current={!selected && page === "help" ? "page" : undefined}
             onClick={() => navigate("help")}
           >
@@ -160,6 +168,16 @@ export default function App() {
               const imported = await api.import(document);
               setBoards((items) => [...items, ...imported]);
               setSelected(imported[0]);
+            }}
+          />
+        ) : page === "assets" ? (
+          <AssetWorkshop
+            boards={boards}
+            saveBoard={async (board) => {
+              const saved = await api.update(board.id, inputOf(board));
+              setBoards((items) =>
+                items.map((item) => (item.id === saved.id ? saved : item)),
+              );
             }}
           />
         ) : page === "compare" ? (

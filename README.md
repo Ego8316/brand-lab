@@ -28,6 +28,8 @@ Open <http://127.0.0.1:5173>. For a local production-style build, run `bun run b
 - **Visual Language** edits the preview's shape, outline, shadows, buttons, patterns, icons, and hover motion. Try a preset, compare shapes with the same colors and typography, or reset to the last save. JSON carries validated selections and bounded numeric values. Older boards use defaults, and reduced-motion preferences disable preview movement.
 - **Compare** places two saved moodboards side by side on wide screens and stacks them on narrow screens. Both use the same Game Lobby, Game Selection or Results Screen scenario. Swap sides, copy colors or open a board in the editor.
 - **References** accepts local PNG, JPEG and WebP images up to 5 MB or source-page links with attribution. Source links are opened on request. Brand Lab does not fetch or hotlink their images.
+- **Asset workshop** organizes originals by category, tag, and moodboard. Attach a file to several boards without copying it. Detach leaves the file intact. Deletion requires confirmation and is blocked while a saved board uses the image. Uploads must be valid single-frame images, at most 6,000 pixels per side and 20 megapixels.
+- **Style Guide** captures aesthetic rules, examples and prompt notes. Copy a style prompt or an asset brief for manual use in another tool.
 - **JSON** exports or copies the selected board, including current unsaved editor values and the last saved metadata. **Import JSON** accepts a file or pasted document. Review the preview and confirm to create new boards with fresh IDs.
 - **Create with AI** copies a prompt that you can paste into an assistant yourself. Paste its JSON response back into Brand Lab, review the validation results and check suggested source links.
 
@@ -42,6 +44,8 @@ The [shared validator and exact example](shared/document.ts) define version 1. T
 Bundled examples live in `seed/moodboards.json`. On first run the app copies examples into `.brand-lab/moodboards.json`. Existing local files remain in place. Writes use atomic replacement and are serialized within a single app process. Run one instance per data directory.
 
 Uploaded images live in `.brand-lab/local-assets/`. The entire `.brand-lab/` directory is Git-ignored. To back up or move your workspace, stop the app and copy this directory. JSON includes root-relative asset identifiers such as `/local-assets/<id>.png`. It carries no image bytes. Copy matching files separately to resolve missing images. Deleted references leave their image files on disk.
+
+Workshop metadata is stored in `.brand-lab/assets.json`. Copy it alongside the moodboard JSON and `local-assets/` directory for a full backup. Moodboard JSON carries style-guide fields and asset links. The app does not create a ZIP archive or include image bytes or library metadata with a moodboard export.
 
 ## Quality checks
 

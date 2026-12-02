@@ -1,3 +1,4 @@
+import type { AssetMetadata, LocalAsset } from "../shared/assets";
 import type { Moodboard, MoodboardInput } from "../shared/types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -9,6 +10,17 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  assets: () => request<LocalAsset[]>("/api/assets"),
+  saveAsset: (id: string, value: AssetMetadata) =>
+    request<LocalAsset>(`/api/assets/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(value),
+    }),
+  deleteAsset: (id: string) =>
+    request<{ removed: boolean }>(`/api/assets/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
   list: () => request<Moodboard[]>("/api/moodboards"),
   examples: () => request<Moodboard[]>("/api/examples"),
   create: (board: MoodboardInput) =>

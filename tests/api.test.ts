@@ -51,7 +51,8 @@ describe("moodboard API", () => {
     );
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "Only valid PNG, JPEG and WebP images are accepted",
+      error:
+        "Only valid single-frame PNG, JPEG and WebP images up to 6,000 pixels per side and 20 megapixels are accepted",
     });
   });
 });

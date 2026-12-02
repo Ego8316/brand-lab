@@ -3,9 +3,11 @@ import { staticPlugin } from "@elysiajs/static";
 import { Elysia, t } from "elysia";
 import { lstat } from "node:fs/promises";
 import { assetName, imagePath } from "../shared/document";
+import { decodeUpload, listAssets, saveAsset, removeAsset } from "./assets";
 import { extname, join } from "node:path";
 import {
   ASSET_ROOT,
+  ensureStore,
   createMoodboard,
   deleteMoodboard,
   listMoodboards,
@@ -16,33 +18,7 @@ import {
 } from "./store";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const types = [
-  {
-    mime: "image/png",
-    ext: ".png",
-    matches: (b: Uint8Array) =>
-      b[0] === 0x89 &&
-      b[1] === 0x50 &&
-      b[2] === 0x4e &&
-      b[3] === 0x47 &&
-      b[4] === 0x0d &&
-      b[5] === 0x0a &&
-      b[6] === 0x1a &&
-      b[7] === 0x0a,
-  },
-  {
-    mime: "image/jpeg",
-    ext: ".jpg",
-    matches: (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
-  },
-  {
-    mime: "image/webp",
-    ext: ".webp",
-    matches: (b: Uint8Array) =>
-      new TextDecoder().decode(b.slice(0, 4)) === "RIFF" &&
-      new TextDecoder().decode(b.slice(8, 12)) === "WEBP",
-  },
-];
+const extensions = new Set([".png", ".jpg", ".webp"]);
 
 export function createApp(
   options: { production?: boolean; port?: number } = {},
@@ -125,6 +101,27 @@ export function createApp(
         },
       });
     })
+    .get("/api/assets", () => listAssets())
+    .put(
+      "/api/assets/:id",
+      async ({ params, body, set }) => {
+        try {
+          return await saveAsset(params.id, body);
+        } catch (error) {
+          set.status = 400;
+          return { error: (error as Error).message };
+        }
+      },
+      { body: t.Unknown() },
+    )
+    .delete("/api/assets/:id", async ({ params, set }) => {
+      try {
+        return await removeAsset(params.id);
+      } catch (error) {
+        set.status = 409;
+        return { error: (error as Error).message };
+      }
+    })
     .post(
       "/api/assets",
       async ({ body, set }) => {
@@ -137,14 +134,20 @@ export function createApp(
           set.status = 400;
           return { error: "Images must be between 1 byte and 5 MB" };
         }
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const detected = types.find((type) => type.matches(bytes));
-        if (!detected || file.type !== detected.mime) {
+        let detected;
+        try {
+          detected = await decodeUpload(file);
+        } catch (error) {
           set.status = 400;
-          return { error: "Only valid PNG, JPEG and WebP images are accepted" };
+          return { error: (error as Error).message };
         }
-        const name = `${crypto.randomUUID()}${detected.ext}`;
-        await Bun.write(join(ASSET_ROOT, name), bytes);
+        const name = `${crypto.randomUUID()}.${detected.ext}`;
+        await ensureStore();
+        await Bun.write(join(ASSET_ROOT, name), detected.bytes);
+        await saveAsset(name, {
+          title: file.name.slice(0, 180) || name,
+          category: "references",
+        });
         return {
           url: `/local-assets/${name}`,
           originalName: file.name
@@ -167,7 +170,7 @@ export function createApp(
       if (
         !stat?.isFile() ||
         !stat.size ||
-        !types.some((type) => type.ext === extname(params.name))
+        !extensions.has(extname(params.name))
       ) {
         set.status = 404;
         return "Not found";

@@ -34,6 +34,7 @@ import {
   withVariations,
 } from "../shared/paletteVariations";
 import { PaletteExplorer } from "./PaletteExplorer";
+import { StyleGuide } from "./StyleGuide";
 import { VisualLanguage } from "./VisualLanguage";
 import { ReferenceImage } from "./ReferenceImage";
 import { moveReference, previewDefaults } from "../shared/workspace";
@@ -295,6 +296,7 @@ export function Editor({
               "Typography",
               "References",
               "Visual Language",
+              "Style Guide",
               "JSON",
             ].map((tab) => (
               <button
@@ -466,6 +468,12 @@ export function Editor({
               />
             )}
           </section>
+          {section === "Style Guide" && (
+            <StyleGuide
+              board={board}
+              change={(styleGuide) => setBoard({ ...board, styleGuide })}
+            />
+          )}
           {section === "Visual Language" && (
             <section className={s.panel}>
               <h2>Visual Language</h2>

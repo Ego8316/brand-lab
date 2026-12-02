@@ -56,7 +56,7 @@ async function save(items: Moodboard[]): Promise<void> {
 }
 
 let pending: Promise<unknown> = Promise.resolve();
-function transaction<T>(operation: () => Promise<T>): Promise<T> {
+export function transaction<T>(operation: () => Promise<T>): Promise<T> {
   const result = pending.then(operation);
   pending = result.catch(() => {});
   return result;

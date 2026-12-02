@@ -1,3 +1,4 @@
+import type { StyleGuide } from "./styleGuide";
 import type { VisualLanguage } from "./visualLanguage";
 export const paletteRoles = [
   "text",
@@ -26,6 +27,7 @@ export interface Moodboard {
   palette: Palette;
   paletteVariations?: PaletteVariations;
   visualLanguage?: VisualLanguage;
+  styleGuide?: StyleGuide;
   typography: {
     heading: string;
     body: string;

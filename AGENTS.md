@@ -19,3 +19,5 @@ Keep preview focus, zoom, and sample copy in UI state. Route reference reorderin
 Palette variation helpers own active ID and derive the compatibility palette. Keep variant activation, edits, and reset in the normal moodboard history. A single legacy palette appears as a Default variation without rewriting files at load.
 
 Visual-language values are bounded enums and integers. Derive safe scoped CSS variables in the shared visual-language module and honor reduced motion in preview styles. Use the same renderer for preset comparison and normal scenarios.
+
+Keep originals in the existing local-assets directory and metadata in ignored assets.json. Reference stable IDs without duplicating files. Decode uploads locally with bounded Sharp settings and guard deletion against saved references under the store transaction. Style prompts and asset briefs are plain text for manual use.

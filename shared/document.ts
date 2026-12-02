@@ -1,3 +1,4 @@
+import { validateStyleGuide } from "./styleGuide";
 import { validateVisual } from "./visualLanguage";
 import type { MoodboardInput, Moodboard } from "./types";
 import {
@@ -102,6 +103,9 @@ export function validateBoard(value: unknown, legacy = false): MoodboardInput {
     ...(board.visualLanguage === undefined
       ? {}
       : { visualLanguage: validateVisual(board.visualLanguage) }),
+    ...(board.styleGuide === undefined
+      ? {}
+      : { styleGuide: validateStyleGuide(board.styleGuide) }),
     designNotes: array(board.designNotes, "designNotes", 30).map((note, i) =>
       string(note, `designNotes[${i}]`, 500),
     ),
