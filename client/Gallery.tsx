@@ -1,4 +1,6 @@
 import type { Moodboard } from "../shared/types";
+import { CopyPlus, Trash2 } from "lucide-react";
+import { Actions } from "./StudioControls";
 import { useState } from "react";
 import { imagePath, sourceUrl } from "../shared/document";
 import { usePreviewFonts } from "./fontLoader";
@@ -8,30 +10,23 @@ import { s } from "./styles";
 export function Gallery({
   boards,
   onSelect,
+  duplicate,
+  remove,
 }: {
   boards: Moodboard[];
   onSelect: (board: Moodboard) => void;
+  duplicate: (board: Moodboard) => void;
+  remove: (board: Moodboard) => void;
 }) {
   return (
     <div className={s.grid}>
       {boards.map((board) => (
-        <article
-          key={board.id}
-          className={s.card}
-          onClick={() => onSelect(board)}
-          onKeyDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              (event.key === "Enter" || event.key === " ")
-            ) {
-              event.preventDefault();
-              onSelect(board);
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label={`Edit ${board.name}`}
-        >
+        <article key={board.id} className={s.galleryCard}>
+          <button
+            className={s.cardHit}
+            aria-label={`Edit ${board.name}`}
+            onClick={() => onSelect(board)}
+          />
           <CardHero
             key={board.references[0]?.image ?? "placeholder"}
             board={board}
@@ -42,7 +37,20 @@ export function Gallery({
             ))}
           </div>
           <div className={s.cardBody}>
-            <h2>{board.name}</h2>
+            <div className={s.cardHeading}>
+              <h2>{board.name}</h2>
+              <Actions label={`Actions for ${board.name}`}>
+                <button className={s.button} onClick={() => duplicate(board)}>
+                  <CopyPlus size={16} /> Duplicate
+                </button>
+                <button
+                  className={s.dangerButton}
+                  onClick={() => remove(board)}
+                >
+                  <Trash2 size={16} /> Delete
+                </button>
+              </Actions>
+            </div>
             <p className={s.muted}>{board.description}</p>
             <div>
               {board.tags.map((tag) => (
@@ -51,9 +59,6 @@ export function Gallery({
                 </span>
               ))}
             </div>
-            <p className={s.muted}>
-              {board.references.length} inspiration references
-            </p>
           </div>
         </article>
       ))}
@@ -73,7 +78,7 @@ function CardHero({ board }: { board: Moodboard }) {
         src={reference && !failed ? reference.image : "/demo/toy-blocks.svg"}
         onError={() => setFailed(true)}
       />
-      <div className={css({ px: "4", pt: "2" })}>
+      <div className={css({ px: "4", py: "2", overflowWrap: "anywhere" })}>
         <p
           style={{
             fontFamily: `"${board.typography.heading}", system-ui`,
@@ -99,7 +104,7 @@ function CardHero({ board }: { board: Moodboard }) {
                 href={reference.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
+                className={s.cardLink}
               >
                 Source
               </a>

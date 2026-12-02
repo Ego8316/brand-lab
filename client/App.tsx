@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Moodboard, MoodboardInput } from "../shared/types";
-import { CircleHelp, Images, Plus, FileJson } from "lucide-react";
+import {
+  CircleHelp,
+  Images,
+  Plus,
+  FileJson,
+  PanelsTopLeft,
+} from "lucide-react";
 import { AssetWorkshop } from "./AssetWorkshop";
 import { Compare } from "./Compare";
 import { Columns2 } from "lucide-react";
@@ -20,6 +26,7 @@ const inputOf = ({
 export default function App() {
   const [boards, setBoards] = useState<Moodboard[]>([]);
   const [selected, setSelected] = useState<Moodboard | null>(null);
+  const [lastBoardId, setLastBoardId] = useState("");
   const [error, setError] = useState("");
   const [page, setPage] = useState<
     "gallery" | "scratch" | "json" | "help" | "compare" | "assets"
@@ -63,6 +70,17 @@ export default function App() {
       active = false;
     };
   }, []);
+  function openBoard(board: Moodboard) {
+    setLastBoardId(board.id);
+    setSelected(board);
+  }
+  async function deleteBoard(id: string) {
+    await api.remove(id);
+    setBoards((items) => items.filter((item) => item.id !== id));
+    setSelected(null);
+    setDirty(false);
+    setPage("gallery");
+  }
   const duplicate = async (board: Moodboard) => {
     const copy = await api.create({
       ...inputOf(board),
@@ -73,7 +91,7 @@ export default function App() {
       })),
     });
     setBoards((items) => [...items, copy]);
-    setSelected(copy);
+    openBoard(copy);
     setDirty(false);
   };
   return (
@@ -83,21 +101,27 @@ export default function App() {
         <nav className={s.nav} aria-label="Primary">
           <button
             className={s.navButton}
-            aria-current={selected || page === "gallery" ? "page" : undefined}
+            aria-current={
+              !selected && ["gallery", "scratch", "json"].includes(page)
+                ? "page"
+                : undefined
+            }
             onClick={() => navigate("gallery")}
           >
             <Images size={18} /> Moodboards
           </button>
           <button
             className={s.navButton}
-            aria-current={
-              !selected && (page === "scratch" || page === "json")
-                ? "page"
-                : undefined
-            }
-            onClick={() => navigate("scratch")}
+            aria-current={selected ? "page" : undefined}
+            disabled={!boards.length}
+            onClick={() => {
+              if (selected) return;
+              const board =
+                boards.find((item) => item.id === lastBoardId) ?? boards[0];
+              if (board) openBoard(board);
+            }}
           >
-            <Plus size={18} /> New Moodboard
+            <PanelsTopLeft size={18} /> Design Studio
           </button>
           <button
             className={s.navButton}
@@ -106,22 +130,16 @@ export default function App() {
           >
             <Columns2 size={18} /> Compare
           </button>
-          <button
-            className={s.navButton}
-            aria-current={!selected && page === "assets" ? "page" : undefined}
-            onClick={() => navigate("assets")}
-          >
-            <Images size={18} /> Asset workshop
-          </button>
-          <button
-            className={s.navButton}
-            aria-current={!selected && page === "help" ? "page" : undefined}
-            onClick={() => navigate("help")}
-          >
-            <CircleHelp size={18} /> Help
-          </button>
         </nav>
-        <small>Local visual identity playground</small>
+        <button
+          className={`${s.navButton} ${s.helpNav}`}
+          aria-label="Help"
+          title="Help"
+          onClick={() => navigate("help")}
+        >
+          <CircleHelp size={18} />
+          <span className={s.desktopOnly}>Help</span>
+        </button>
       </aside>
       <main className={s.main}>
         {error && (
@@ -145,13 +163,8 @@ export default function App() {
               return saved;
             }}
             onDuplicate={duplicate}
-            onDelete={async (id) => {
-              await api.remove(id);
-              setBoards((items) => items.filter((item) => item.id !== id));
-              setSelected(null);
-              setDirty(false);
-              setPage("gallery");
-            }}
+            onDelete={deleteBoard}
+            onAssets={() => navigate("assets")}
           />
         ) : page === "scratch" || page === "json" ? (
           <Create
@@ -162,16 +175,21 @@ export default function App() {
             create={async (input) => {
               const board = await api.create(input);
               setBoards((items) => [...items, board]);
-              setSelected(board);
+              openBoard(board);
             }}
             importBoards={async (document) => {
               const imported = await api.import(document);
               setBoards((items) => [...items, ...imported]);
-              setSelected(imported[0]);
+              openBoard(imported[0]);
             }}
           />
         ) : page === "assets" ? (
           <AssetWorkshop
+            onBack={() => {
+              const board = boards.find((item) => item.id === lastBoardId);
+              if (board) openBoard(board);
+              else navigate("gallery");
+            }}
             boards={boards}
             saveBoard={async (board) => {
               const saved = await api.update(board.id, inputOf(board));
@@ -181,7 +199,7 @@ export default function App() {
             }}
           />
         ) : page === "compare" ? (
-          <Compare boards={boards} open={setSelected} />
+          <Compare boards={boards} open={openBoard} />
         ) : page === "help" ? (
           <section className={s.panel}>
             <h1 className={s.title}>Using Brand Lab</h1>
@@ -190,11 +208,12 @@ export default function App() {
               or import a JSON file or pasted document.
             </p>
             <p>
-              Use Palette and Typography to update the preview. Upload images or
-              add source-page links under References. Save when you're ready.
+              Open Design Studio to edit Colors, Typography, or Shapes &
+              Effects. Add images or source links under References. Open Manage
+              local library there for advanced asset tasks.
             </p>
             <p>
-              Use the JSON panel to export or copy the current editor values. In
+              Export JSON and design tokens from the moodboard actions menu. In
               the import panel, preview and confirm to create new boards. Create
               with AI copies a prompt you can paste into an assistant.
             </p>
@@ -211,11 +230,9 @@ export default function App() {
           <>
             <header className={s.header}>
               <div>
-                <p className={s.eyebrow}>Visual identity workspace</p>
                 <h1 className={s.title}>Moodboards</h1>
                 <p className={s.muted}>
-                  Collect a direction, tune its palette, then see it behave in a
-                  real interface.
+                  Explore a visual direction or start a new one.
                 </p>
               </div>
               <div className={s.row}>
@@ -223,7 +240,7 @@ export default function App() {
                   className={s.primaryButton}
                   onClick={() => navigate("scratch")}
                 >
-                  <Plus size={16} /> New Moodboard
+                  <Plus size={16} /> Create moodboard
                 </button>
                 <button className={s.button} onClick={() => navigate("json")}>
                   <FileJson size={16} /> Import JSON
@@ -233,7 +250,21 @@ export default function App() {
             {loading ? (
               <p role="status">Loading moodboards…</p>
             ) : boards.length ? (
-              <Gallery boards={boards} onSelect={setSelected} />
+              <Gallery
+                boards={boards}
+                onSelect={openBoard}
+                duplicate={(board) =>
+                  void duplicate(board).catch((error) =>
+                    setError(error.message),
+                  )
+                }
+                remove={(board) => {
+                  if (confirm(`Delete “${board.name}”?`))
+                    void deleteBoard(board.id).catch((error) =>
+                      setError(error.message),
+                    );
+                }}
+              />
             ) : (
               <p>Create a moodboard to start exploring.</p>
             )}

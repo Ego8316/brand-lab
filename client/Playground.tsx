@@ -37,7 +37,7 @@ function Lobby({
         className={css({
           display: "flex",
           justifyContent: "space-between",
-          gap: "4",
+          gap: "3",
           alignItems: "start",
           mb: "8",
         })}
@@ -48,7 +48,7 @@ function Lobby({
           </p>
           <h2
             className={css({
-              fontSize: { base: "4xl", md: "5xl" },
+              fontSize: "clamp(1.9rem, 7cqw, 3.1rem)",
               lineHeight: ".95",
               m: "0",
             })}
@@ -63,9 +63,14 @@ function Lobby({
             borderRadius: "14px",
             textAlign: "center",
             border: "2px solid currentColor",
+            flexShrink: 0,
+            alignSelf: "start",
+            maxW: "45%",
           })}
         >
-          <small data-preview-surface>ROOM CODE</small>
+          <small className={css({ whiteSpace: "nowrap", fontSize: "xs" })}>
+            ROOM CODE
+          </small>
           <strong
             className={css({
               display: "block",
@@ -307,6 +312,7 @@ export function Playground({
         borderRadius: "var(--visual-radius)",
         backgroundImage: "var(--visual-pattern)",
         backgroundSize: "12px 12px",
+        containerType: "inline-size",
         "& [data-preview-surface]": {
           border: "var(--visual-border)",
           borderRadius: "var(--visual-radius)",

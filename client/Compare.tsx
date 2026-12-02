@@ -3,6 +3,12 @@ import { ArrowLeftRight, Copy, Pencil } from "lucide-react";
 import { comparisonIds, scenarios, type Scenario } from "../shared/preview";
 import { paletteRoles, type Moodboard } from "../shared/types";
 import { css } from "../styled-system/css";
+import {
+  CanvasZoom,
+  IconButton,
+  ZoomCanvas,
+  type Zoom,
+} from "./StudioControls";
 import { Playground } from "./Playground";
 import { s } from "./styles";
 
@@ -15,6 +21,7 @@ export function Compare({
 }) {
   const [selected, select] = useState<[string, string]>(["", ""]);
   const [scenario, setScenario] = useState<Scenario>("lobby");
+  const [zoom, setZoom] = useState<Zoom>("Fit");
   const [status, setStatus] = useState("");
   const ids = comparisonIds(
     boards.map((board) => board.id),
@@ -27,8 +34,8 @@ export function Compare({
         <p>Create a moodboard to start comparing.</p>
       ) : (
         <>
-          <div className={s.row}>
-            <label>
+          <div className={s.canvasToolbar}>
+            <label className={s.toolbarField}>
               Scenario{" "}
               <select
                 className={s.input}
@@ -44,19 +51,20 @@ export function Compare({
                 ))}
               </select>
             </label>
-            <button
-              className={s.button}
+            <CanvasZoom zoom={zoom} change={setZoom} />
+            <IconButton
+              label="Swap sides"
               onClick={() => select([ids[1], ids[0]])}
             >
-              <ArrowLeftRight size={16} /> Swap sides
-            </button>
+              <ArrowLeftRight size={18} />
+            </IconButton>
           </div>
           <div
             className={css({
               display: "grid",
               gridTemplateColumns: {
                 base: "1fr",
-                lg: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(2, minmax(0, 1fr))",
               },
               gap: "4",
             })}
@@ -66,35 +74,52 @@ export function Compare({
               if (!board) return null;
               return (
                 <article className={s.stack} key={index}>
-                  <label>
-                    Moodboard {index === 0 ? "A" : "B"}
-                    <select
-                      className={s.input}
-                      value={id}
-                      onChange={(event) =>
-                        select(
-                          index === 0
-                            ? [event.target.value, ids[1]]
-                            : [ids[0], event.target.value],
-                        )
-                      }
+                  <div className={s.compareHeading}>
+                    <label className={s.toolbarField}>
+                      Moodboard {index === 0 ? "A" : "B"}
+                      <select
+                        className={s.input}
+                        value={id}
+                        onChange={(event) =>
+                          select(
+                            index === 0
+                              ? [event.target.value, ids[1]]
+                              : [ids[0], event.target.value],
+                          )
+                        }
+                      >
+                        {boards.map((item) => (
+                          <option value={item.id} key={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <IconButton
+                      label={`Edit ${board.name}`}
+                      onClick={() => open(board)}
                     >
-                      {boards.map((item) => (
-                        <option value={item.id} key={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <h2>{board.name}</h2>
-                  <p>{board.tags.join(", ")}</p>
-                  <p>
+                      <Pencil size={18} />
+                    </IconButton>
+                  </div>
+                  <ZoomCanvas zoom={zoom}>
+                    <Playground
+                      palette={board.palette}
+                      typography={board.typography}
+                      visualLanguage={board.visualLanguage}
+                      scenario={scenario}
+                      interactive={false}
+                    />
+                  </ZoomCanvas>
+                  <p className={s.muted}>
                     {board.typography.heading} / {board.typography.body}
                   </p>
                   <div className={s.row}>
                     {paletteRoles.map((role) => (
                       <button
-                        className={s.button}
+                        className={s.swatch}
+                        aria-label={`Copy ${role} ${board.palette[role]}`}
+                        title={`Copy ${role}`}
                         key={role}
                         onClick={async () => {
                           try {
@@ -117,20 +142,11 @@ export function Compare({
                           })}
                           style={{ backgroundColor: board.palette[role] }}
                         />
-                        {role} {board.palette[role]} <Copy size={14} />
+                        {board.palette[role]} <Copy size={12} />
                       </button>
                     ))}
                   </div>
-                  <button className={s.button} onClick={() => open(board)}>
-                    <Pencil size={16} /> Edit {board.name}
-                  </button>
-                  <Playground
-                    palette={board.palette}
-                    typography={board.typography}
-                    visualLanguage={board.visualLanguage}
-                    scenario={scenario}
-                    interactive={false}
-                  />
+                  <p className={s.muted}>{board.tags.join(" · ")}</p>
                 </article>
               );
             })}

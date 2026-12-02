@@ -20,8 +20,10 @@ import { s } from "./styles";
 export function AssetWorkshop({
   boards,
   saveBoard,
+  onBack,
 }: {
   boards: Moodboard[];
+  onBack: () => void;
   saveBoard: (board: Moodboard) => Promise<void>;
 }) {
   const [assets, setAssets] = useState<LocalAsset[]>([]);
@@ -90,6 +92,9 @@ export function AssetWorkshop({
   }
   return (
     <div className={s.stack}>
+      <button className={s.button} onClick={onBack}>
+        Back to Design Studio
+      </button>
       <h1 className={s.title}>
         <Images size={22} /> Asset workshop
       </h1>

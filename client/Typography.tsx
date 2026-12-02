@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Check, Search } from "lucide-react";
 import { fontOptions, type CatalogFont } from "../shared/fontCatalog";
-import type { MoodboardInput } from "../shared/types";
-import { css } from "../styled-system/css";
-import { useCatalog, useFont, usePreviewFonts } from "./fontLoader";
-import { Playground } from "./Playground";
+import type { MoodboardInput, Palette } from "../shared/types";
+import { createPortal } from "react-dom";
+import { TypeSpecimen } from "./TypeSpecimen";
 import { newBoard } from "../shared/document";
+import { useCatalog, useFont, usePreviewFonts } from "./fontLoader";
+
 import { s } from "./styles";
 
 type Pair = MoodboardInput["typography"];
@@ -40,11 +41,15 @@ export function Typography({
   change,
   sample,
   setSample,
+  canvas,
+  palette = newBoard.palette,
 }: {
   value: Pair;
   change: (value: Pair) => void;
   sample?: string;
   setSample?: (value: string) => void;
+  canvas?: HTMLElement | null;
+  palette?: Palette;
 }) {
   const [proposal, setProposal] = useState<Pair | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -66,32 +71,6 @@ export function Typography({
   }
   return (
     <div className={s.stack}>
-      {(["heading", "body"] as const).map((side) => {
-        const key = `${side}Weight` as const;
-        const weight = pair[key] ?? 400;
-        const options = [
-          ...new Set([
-            ...(fontOptions(fonts, pair[side])?.weights ?? []),
-            weight,
-          ]),
-        ].sort((a, b) => a - b);
-        return (
-          <label key={side} className={s.field}>
-            {side === "heading" ? "Heading" : "Body"} weight · {pair[side]}
-            <select
-              className={s.input}
-              value={weight}
-              onChange={(event) =>
-                update({ ...pair, [key]: Number(event.target.value) })
-              }
-            >
-              {options.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-        );
-      })}
       <div className={s.row}>
         <button
           type="button"
@@ -99,7 +78,7 @@ export function Typography({
           aria-pressed={role === "heading"}
           onClick={() => setRole("heading")}
         >
-          Choose heading
+          Heading
         </button>
         <button
           type="button"
@@ -107,7 +86,7 @@ export function Typography({
           aria-pressed={role === "body"}
           onClick={() => setRole("body")}
         >
-          Choose body
+          Body
         </button>
         <button
           type="button"
@@ -135,24 +114,6 @@ export function Typography({
             setQuery(event.target.value);
           }}
         />
-      </label>
-      <label className={s.field}>
-        Font category
-        <select
-          className={s.input}
-          value={category}
-          onChange={(event) => {
-            setPage(0);
-            setCategory(event.target.value);
-          }}
-        >
-          <option value="">All categories</option>
-          {[...new Set(fonts.map((font) => font.category))]
-            .sort()
-            .map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-        </select>
       </label>
       <div className={s.row}>
         {matches.slice(page * 6, page * 6 + 6).map((font) => (
@@ -195,6 +156,53 @@ export function Typography({
           </button>
         </div>
       )}
+      <details className={s.advanced}>
+        <summary>Weights and category</summary>
+        {(["heading", "body"] as const).map((side) => {
+          const key = `${side}Weight` as const;
+          const weight = pair[key] ?? 400;
+          const options = [
+            ...new Set([
+              ...(fontOptions(fonts, pair[side])?.weights ?? []),
+              weight,
+            ]),
+          ].sort((a, b) => a - b);
+          return (
+            <label key={side} className={s.field}>
+              {side === "heading" ? "Heading" : "Body"} weight · {pair[side]}
+              <select
+                className={s.input}
+                value={weight}
+                onChange={(event) =>
+                  update({ ...pair, [key]: Number(event.target.value) })
+                }
+              >
+                {options.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+        <label className={s.field}>
+          Font category
+          <select
+            className={s.input}
+            value={category}
+            onChange={(event) => {
+              setPage(0);
+              setCategory(event.target.value);
+            }}
+          >
+            <option value="">All categories</option>
+            {[...new Set(fonts.map((font) => font.category))]
+              .sort()
+              .map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+          </select>
+        </label>
+      </details>
       {status !== "ready" && (
         <p role="status">
           {status === "loading"
@@ -233,37 +241,16 @@ export function Typography({
               </button>
             </div>
           )}
-          <div
-            className={css({
-              display: "grid",
-              gap: "3",
-              gridTemplateColumns: {
-                base: "1fr",
-                sm: "repeat(2, minmax(0, 1fr))",
-              },
-            })}
-          >
-            <div>
-              <h3>Current pairing</h3>
-              <Playground
-                palette={newBoard.palette}
-                typography={value}
+          {canvas &&
+            createPortal(
+              <TypeSpecimen
+                palette={palette}
+                current={value}
+                proposal={proposal}
                 sample={sample}
-                interactive={false}
-              />
-            </div>
-            {proposal && (
-              <div>
-                <h3>Proposed pairing</h3>
-                <Playground
-                  palette={newBoard.palette}
-                  typography={pair}
-                  sample={sample}
-                  interactive={false}
-                />
-              </div>
+              />,
+              canvas,
             )}
-          </div>
         </>
       )}
     </div>
