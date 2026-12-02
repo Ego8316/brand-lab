@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
-import type { Palette } from "../shared/types";
+import type { Palette, MoodboardInput } from "../shared/types";
 import { css } from "../styled-system/css";
 
-export function Playground({ palette }: { palette: Palette }) {
+export function Playground({
+  palette,
+  typography,
+  sample,
+}: {
+  palette: Palette;
+  typography: MoodboardInput["typography"];
+  sample: string;
+}) {
   const [players, setPlayers] = useState(3);
   const [seconds, setSeconds] = useState(30);
   const [running, setRunning] = useState(false);
@@ -23,7 +31,8 @@ export function Playground({ palette }: { palette: Palette }) {
       style={{
         color: palette.text,
         background: palette.background,
-        fontFamily: "Fredoka, sans-serif",
+        fontFamily: `"${typography.body}", sans-serif`,
+        fontWeight: typography.bodyWeight ?? 400,
       }}
     >
       <div
@@ -40,14 +49,17 @@ export function Playground({ palette }: { palette: Palette }) {
             PARTY LOBBY
           </p>
           <h2
+            style={{
+              fontFamily: `"${typography.heading}", sans-serif`,
+              fontWeight: typography.headingWeight ?? 400,
+            }}
             className={css({
-              fontFamily: '"Lilita One", sans-serif',
               fontSize: { base: "4xl", md: "5xl" },
               lineHeight: ".95",
               m: "0",
             })}
           >
-            Ready to play?
+            {sample || "Ready to play?"}
           </h2>
           <p>Invite your crew, pick a nickname and get comfortable.</p>
         </div>

@@ -1,14 +1,44 @@
-import { css } from "../styled-system/css";
+import { css, cva } from "../styled-system/css";
 
+const action = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "2",
+    borderRadius: "lg",
+    px: "3",
+    py: "2",
+    fontWeight: "600",
+    cursor: "pointer",
+    _disabled: { opacity: ".55", cursor: "not-allowed" },
+    "&[aria-pressed=true]": {
+      boxShadow: "inset 0 0 0 2px token(colors.focus)",
+    },
+  },
+  variants: {
+    tone: {
+      normal: {
+        bg: "surface",
+        border: "1px solid token(colors.line)",
+        _hover: { bg: "canvas" },
+      },
+      primary: { bg: "ink", color: "white" },
+      danger: { color: "#9c2f28", bg: "#fff7f6" },
+    },
+  },
+});
 export const s = {
+  stack: css({ display: "grid", gap: "4", minW: "0" }),
+  preview: css({ position: { xl: "sticky" }, top: "4", minW: "0" }),
   app: css({
     minH: "100vh",
     display: "grid",
     gridTemplateColumns: { base: "1fr", lg: "250px 1fr" },
   }),
   sidebar: css({
-    bg: "#202124",
-    color: "white",
+    bg: "surface",
+    color: "ink",
+    flexWrap: "wrap",
     p: "6",
     display: "flex",
     flexDir: { base: "row", lg: "column" },
@@ -25,16 +55,20 @@ export const s = {
     flexDir: { base: "row", lg: "column" },
     gap: "2",
     flex: "1",
+    flexWrap: "wrap",
   }),
   navButton: css({
     bg: "transparent",
     border: "0",
-    color: "#d8d9dd",
+    color: "ink",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "2",
     textAlign: "left",
     p: "2.5 3",
     borderRadius: "8px",
     cursor: "pointer",
-    _hover: { bg: "#35363a", color: "white" },
+    _hover: { bg: "canvas", color: "ink" },
   }),
   main: css({
     minW: "0",
@@ -65,40 +99,9 @@ export const s = {
     fontWeight: "700",
     mb: "2",
   }),
-  button: css({
-    border: "1px solid",
-    borderColor: "line",
-    bg: "surface",
-    color: "ink",
-    px: "4",
-    py: "2.5",
-    borderRadius: "9px",
-    fontWeight: "650",
-    cursor: "pointer",
-    _hover: { bg: "#eeeef0" },
-    _disabled: { opacity: ".5", cursor: "not-allowed" },
-  }),
-  primaryButton: css({
-    border: "0",
-    bg: "ink",
-    color: "white",
-    px: "4",
-    py: "2.5",
-    borderRadius: "9px",
-    fontWeight: "650",
-    cursor: "pointer",
-    _hover: { bg: "#3a3b3f" },
-  }),
-  dangerButton: css({
-    border: "1px solid #efc7c4",
-    bg: "#fff7f6",
-    color: "#9c2f28",
-    px: "4",
-    py: "2.5",
-    borderRadius: "9px",
-    fontWeight: "650",
-    cursor: "pointer",
-  }),
+  button: action({ tone: "normal" }),
+  primaryButton: action({ tone: "primary" }),
+  dangerButton: action({ tone: "danger" }),
   grid: css({
     display: "grid",
     gridTemplateColumns: {

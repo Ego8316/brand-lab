@@ -23,7 +23,12 @@ export interface Moodboard {
   description: string;
   tags: string[];
   palette: Palette;
-  typography: { heading: string; body: string };
+  typography: {
+    heading: string;
+    body: string;
+    headingWeight?: number;
+    bodyWeight?: number;
+  };
   designNotes: string[];
   references: ReferenceItem[];
   createdAt: string;

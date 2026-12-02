@@ -22,9 +22,15 @@
   "dependencies": {
     "@elysiajs/cors": "latest",
     "@elysiajs/static": "latest",
+    "@fontsource/bricolage-grotesque": "^5.3.0",
+    "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/fredoka": "latest",
     "@fontsource/lilita-one": "latest",
+    "@fontsource/nunito": "^5.3.0",
+    "@fontsource/outfit": "^5.3.0",
+    "@fontsource/titan-one": "^5.3.0",
     "elysia": "latest",
+    "lucide-react": "^1.86.0",
     "react": "latest",
     "react-dom": "latest"
   },

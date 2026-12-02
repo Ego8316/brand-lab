@@ -52,4 +52,18 @@ describe("moodboard persistence", () => {
       }),
     ).rejects.toThrow("six-digit HEX");
   });
+  test("appends imports with new IDs and preserves every concurrent write", async () => {
+    const before = await store.listMoodboards();
+    const [first, second] = await Promise.all([
+      store.importMoodboards([before[0]]),
+      store.importMoodboards([before[0]]),
+    ]);
+    expect(new Set([before[0].id, first[0].id, second[0].id]).size).toBe(3);
+    expect(await store.listMoodboards()).toHaveLength(before.length + 2);
+    const disk = await readFile(store.DATA_FILE, "utf8");
+    await expect(store.importMoodboards([before[0], {}])).rejects.toThrow(
+      "Moodboard 2",
+    );
+    expect(await readFile(store.DATA_FILE, "utf8")).toBe(disk);
+  });
 });

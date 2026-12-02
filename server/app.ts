@@ -1,13 +1,16 @@
 import { cors } from "@elysiajs/cors";
 import { staticPlugin } from "@elysiajs/static";
 import { Elysia, t } from "elysia";
+import { lstat } from "node:fs/promises";
+import { assetName, imagePath } from "../shared/document";
 import { extname, join } from "node:path";
 import {
   ASSET_ROOT,
   createMoodboard,
   deleteMoodboard,
   listMoodboards,
-  replaceMoodboards,
+  importMoodboards,
+  seeds,
   resetMoodboards,
   updateMoodboard,
 } from "./store";
@@ -41,42 +44,33 @@ const types = [
   },
 ];
 
-const inputSchema = t.Object({
-  id: t.Optional(t.String()),
-  createdAt: t.Optional(t.String()),
-  updatedAt: t.Optional(t.String()),
-  name: t.String({ minLength: 1, maxLength: 120 }),
-  description: t.String({ maxLength: 2000 }),
-  tags: t.Array(t.String({ maxLength: 40 }), { maxItems: 20 }),
-  palette: t.Object({
-    text: t.String(),
-    background: t.String(),
-    primary: t.String(),
-    secondary: t.String(),
-    accent: t.String(),
-  }),
-  typography: t.Object({ heading: t.String(), body: t.String() }),
-  designNotes: t.Array(t.String({ maxLength: 500 }), { maxItems: 30 }),
-  references: t.Array(
-    t.Object({
-      id: t.String(),
-      image: t.String(),
-      title: t.String(),
-      sourceUrl: t.Optional(t.String()),
-      attribution: t.Optional(t.String()),
-      description: t.String(),
-    }),
-    { maxItems: 100 },
-  ),
-});
-
-export function createApp(options: { production?: boolean } = {}) {
-  const app = new Elysia().use(
-    cors({ origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/ }),
-  );
+export function createApp(
+  options: { production?: boolean; port?: number } = {},
+) {
+  const port = options.port ?? 3000;
+  const origins = new Set([
+    `http://127.0.0.1:${port}`,
+    `http://localhost:${port}`,
+  ]);
+  if (!options.production) origins.add("http://127.0.0.1:5173");
+  const app = new Elysia({ serve: { maxRequestBodySize: 6 * 1024 * 1024 } })
+    .onRequest(({ request, set }) => {
+      const origin = request.headers.get("origin");
+      const host = new URL(request.url).hostname;
+      if (
+        !["127.0.0.1", "localhost"].includes(host) ||
+        (origin && !origins.has(origin)) ||
+        request.headers.get("sec-fetch-site") === "cross-site"
+      ) {
+        set.status = 403;
+        return { error: "Only trusted local requests are allowed" };
+      }
+    })
+    .use(cors({ origin: [...origins], credentials: false }));
   app
     .get("/api/health", () => ({ ok: true }))
     .get("/api/moodboards", () => listMoodboards())
+    .get("/api/examples", () => seeds())
     .post(
       "/api/moodboards",
       ({ body, set }) =>
@@ -84,16 +78,22 @@ export function createApp(options: { production?: boolean } = {}) {
           set.status = 400;
           return { error: error.message };
         }),
-      { body: inputSchema },
+      { body: t.Unknown() },
     )
     .put(
       "/api/moodboards/:id",
       async ({ params, body, set }) => {
-        const result = await updateMoodboard(params.id, body);
+        let result;
+        try {
+          result = await updateMoodboard(params.id, body);
+        } catch (error) {
+          set.status = 400;
+          return { error: (error as Error).message };
+        }
         if (!result) set.status = 404;
         return result ?? { error: "Moodboard not found" };
       },
-      { body: inputSchema, params: t.Object({ id: t.String() }) },
+      { body: t.Unknown(), params: t.Object({ id: t.String() }) },
     )
     .delete("/api/moodboards/:id", async ({ params, set }) => {
       const removed = await deleteMoodboard(params.id);
@@ -104,17 +104,25 @@ export function createApp(options: { production?: boolean } = {}) {
     .post(
       "/api/import",
       ({ body, set }) =>
-        replaceMoodboards(body).catch((error: Error) => {
+        importMoodboards(body).catch((error: Error) => {
           set.status = 400;
           return { error: error.message };
         }),
-      { body: t.Array(inputSchema) },
+      { body: t.Unknown() },
     )
-    .get("/api/export", async ({ set }) => {
-      set.headers["content-disposition"] =
-        'attachment; filename="brand-lab-export.json"';
-      return new Response(JSON.stringify(await listMoodboards(), null, 2), {
-        headers: { "content-type": "application/json" },
+    .get("/api/export", async () => {
+      const boards = (await listMoodboards()).map((board) => ({
+        ...board,
+        references: board.references.map((ref) => ({
+          ...ref,
+          image: imagePath(ref.image) ? ref.image : "",
+        })),
+      }));
+      return new Response(JSON.stringify(boards, null, 2), {
+        headers: {
+          "content-type": "application/json",
+          "content-disposition": 'attachment; filename="brand-lab-export.json"',
+        },
       });
     })
     .post(
@@ -148,19 +156,23 @@ export function createApp(options: { production?: boolean } = {}) {
       },
       { body: t.Object({ file: t.File() }) },
     )
-    .get("/local-assets/:name", ({ params, set }) => {
-      if (!/^[0-9a-f-]{36}\.(png|jpg|webp)$/.test(params.name)) {
+    .get("/local-assets/:name", async ({ params, set }) => {
+      if (!assetName.test(params.name)) {
         set.status = 404;
         return "Not found";
       }
-      const file = Bun.file(join(ASSET_ROOT, params.name));
+      const path = join(ASSET_ROOT, params.name);
+      const stat = await lstat(path).catch(() => null);
+      const file = Bun.file(path);
       if (
-        !file.size ||
+        !stat?.isFile() ||
+        !stat.size ||
         !types.some((type) => type.ext === extname(params.name))
       ) {
         set.status = 404;
         return "Not found";
       }
+      set.headers["x-content-type-options"] = "nosniff";
       set.headers["cache-control"] = "private, max-age=3600";
       return file;
     });

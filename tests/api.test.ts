@@ -10,12 +10,31 @@ describe("moodboard API", () => {
     expect(await health.json()).toEqual({ ok: true });
 
     const response = await app.handle(
-      new Request("http://localhost/api/moodboards"),
+      new Request("http://localhost/api/examples"),
     );
     const boards = (await response.json()) as Array<{ name: string }>;
     expect(response.status).toBe(200);
     expect(boards).toHaveLength(4);
     expect(boards.map((board) => board.name)).toContain("Toybox Energy");
+  });
+
+  test("rejects requests from an untrusted browser origin", async () => {
+    const result = await app.handle(
+      new Request("http://127.0.0.1/api/moodboards/reset", {
+        method: "POST",
+        headers: { origin: "https://example.com" },
+      }),
+    );
+    expect(result.status).toBe(403);
+  });
+
+  test("returns a missing local image as 404", async () => {
+    const result = await app.handle(
+      new Request(
+        "http://localhost/local-assets/00000000-0000-0000-0000-000000000000.png",
+      ),
+    );
+    expect(result.status).toBe(404);
   });
 
   test("rejects an invalid uploaded file", async () => {

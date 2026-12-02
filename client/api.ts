@@ -10,6 +10,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   list: () => request<Moodboard[]>("/api/moodboards"),
+  examples: () => request<Moodboard[]>("/api/examples"),
   create: (board: MoodboardInput) =>
     request<Moodboard>("/api/moodboards", {
       method: "POST",
@@ -17,13 +18,13 @@ export const api = {
       body: JSON.stringify(board),
     }),
   update: (id: string, board: MoodboardInput) =>
-    request<Moodboard>(`/api/moodboards/${id}`, {
+    request<Moodboard>(`/api/moodboards/${encodeURIComponent(id)}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(board),
     }),
   remove: (id: string) =>
-    request<{ removed: boolean }>(`/api/moodboards/${id}`, {
+    request<{ removed: boolean }>(`/api/moodboards/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
   reset: () =>

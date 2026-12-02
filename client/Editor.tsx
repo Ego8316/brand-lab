@@ -1,7 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Moodboard, PaletteRole, ReferenceItem } from "../shared/types";
 import { contrastRatio, normalizeHex, paletteRoles } from "../shared/types";
 import { css } from "../styled-system/css";
+import {
+  ArrowLeft,
+  Copy,
+  Save,
+  Trash2,
+  RotateCcw,
+  Upload,
+  ExternalLink,
+  Plus,
+  ImageOff,
+} from "lucide-react";
+import { imagePath, sourceUrl } from "../shared/document";
+import { Typography } from "./Typography";
+import { JsonTools } from "./JsonTools";
 import { api } from "./api";
 import { Playground } from "./Playground";
 import { s } from "./styles";
@@ -9,21 +23,31 @@ import { s } from "./styles";
 export function Editor({
   initial,
   onBack,
+  onDirty,
   onSave,
   onDuplicate,
   onDelete,
 }: {
   initial: Moodboard;
+  onDirty: (dirty: boolean) => void;
   onBack: () => void;
-  onSave: (board: Moodboard) => Promise<void>;
+  onSave: (board: Moodboard) => Promise<Moodboard>;
   onDuplicate: (board: Moodboard) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
   const [board, setBoard] = useState(initial);
-  const [savedPalette] = useState(initial.palette);
+  const [section, setSection] = useState("Overview");
+  const [sample, setSample] = useState("");
+  const [hex, setHex] = useState<Partial<Record<PaletteRole, string>>>({});
+  const [failure, setFailure] = useState("");
   const [errors, setErrors] = useState<Partial<Record<PaletteRole, string>>>(
     {},
   );
+  const invalid = Object.values(errors).some(Boolean);
+  const dirty = invalid || JSON.stringify(board) !== JSON.stringify(initial);
+  useEffect(() => {
+    onDirty(dirty);
+  }, [dirty, onDirty]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const ratio = useMemo(
@@ -31,6 +55,7 @@ export function Editor({
     [board.palette],
   );
   const setColor = (role: PaletteRole, value: string) => {
+    setHex((current) => ({ ...current, [role]: value }));
     const normalized = normalizeHex(value);
     setErrors((current) => ({
       ...current,
@@ -43,8 +68,12 @@ export function Editor({
       }));
   };
   const copy = async (value: string, label: string) => {
-    await navigator.clipboard.writeText(value);
-    setMessage(`${label} copied`);
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage(`${label} copied`);
+    } catch {
+      setFailure("Clipboard unavailable.");
+    }
   };
   const updateRef = (id: string, patch: Partial<ReferenceItem>) =>
     setBoard((current) => ({
@@ -82,29 +111,36 @@ export function Editor({
     <>
       <div className={s.header}>
         <div>
-          <button
-            className={s.navButton}
-            style={{ color: "#565960", paddingLeft: 0 }}
-            onClick={onBack}
-          >
-            ← All moodboards
+          <button className={s.button} disabled={busy} onClick={onBack}>
+            <ArrowLeft size={16} /> All moodboards
           </button>
           <h1 className={s.title}>{board.name}</h1>
           <p className={s.muted}>
-            Edit the identity ingredients, then test them in context.
+            {dirty ? "Unsaved changes" : "Saved locally"}
           </p>
         </div>
         <div className={s.row}>
-          <button className={s.button} onClick={() => onDuplicate(board)}>
-            Duplicate
+          <button
+            className={s.button}
+            disabled={busy || invalid}
+            onClick={() =>
+              void onDuplicate(board).catch((error) =>
+                setFailure(error.message),
+              )
+            }
+          >
+            <Copy size={16} /> Duplicate
           </button>
           <button
             className={s.dangerButton}
             onClick={() => {
-              if (confirm(`Delete “${board.name}”?`)) void onDelete(board.id);
+              if (confirm(`Delete “${board.name}”?`))
+                void onDelete(board.id).catch((error) =>
+                  setFailure(error.message),
+                );
             }}
           >
-            Delete
+            <Trash2 size={16} /> Delete
           </button>
           <button
             className={s.primaryButton}
@@ -112,17 +148,22 @@ export function Editor({
             onClick={async () => {
               setBusy(true);
               try {
-                await onSave(board);
+                setFailure("");
+                setBoard(await onSave(board));
+                setHex({});
                 setMessage("Saved locally");
+              } catch (error) {
+                setFailure((error as Error).message);
               } finally {
                 setBusy(false);
               }
             }}
           >
-            {busy ? "Saving…" : "Save changes"}
+            <Save size={16} /> {busy ? "Working…" : "Save changes"}
           </button>
         </div>
       </div>
+      {failure && <p role="alert">{failure}</p>}
       {message && (
         <div
           role="status"
@@ -138,8 +179,22 @@ export function Editor({
         </div>
       )}
       <div className={s.twoCol}>
-        <div className={css({ display: "grid", gap: "5" })}>
-          <section className={s.panel}>
+        <fieldset className={s.stack} disabled={busy}>
+          <nav className={s.row} aria-label="Editor sections">
+            {["Overview", "Palette", "Typography", "References", "JSON"].map(
+              (tab) => (
+                <button
+                  key={tab}
+                  className={s.button}
+                  aria-pressed={section === tab}
+                  onClick={() => setSection(tab)}
+                >
+                  {tab}
+                </button>
+              ),
+            )}
+          </nav>
+          <section hidden={section !== "Overview"} className={s.panel}>
             <h2>Identity notes</h2>
             <label className={s.field}>
               <span className={s.label}>Name</span>
@@ -165,7 +220,7 @@ export function Editor({
               </span>
               <input
                 className={s.input}
-                value={board.tags.join(", ")}
+                defaultValue={board.tags.join(", ")}
                 onChange={(e) =>
                   setBoard({
                     ...board,
@@ -183,7 +238,7 @@ export function Editor({
               </span>
               <textarea
                 className={s.textarea}
-                value={board.designNotes.join("\n")}
+                defaultValue={board.designNotes.join("\n")}
                 onChange={(e) =>
                   setBoard({
                     ...board,
@@ -193,7 +248,7 @@ export function Editor({
               />
             </label>
           </section>
-          <section className={s.panel}>
+          <section hidden={section !== "Palette"} className={s.panel}>
             <div className={s.row}>
               <div>
                 <h2>Palette</h2>
@@ -203,9 +258,13 @@ export function Editor({
               </div>
               <button
                 className={s.button}
-                onClick={() => setBoard({ ...board, palette: savedPalette })}
+                onClick={() => {
+                  setBoard({ ...board, palette: initial.palette });
+                  setErrors({});
+                  setHex({});
+                }}
               >
-                Reset
+                <RotateCcw size={16} /> Reset
               </button>
               <button
                 className={s.button}
@@ -248,9 +307,8 @@ export function Editor({
                   <input
                     aria-invalid={Boolean(errors[role])}
                     className={s.input}
-                    defaultValue={board.palette[role]}
-                    key={board.palette[role]}
-                    onBlur={(e) => setColor(role, e.target.value)}
+                    value={hex[role] ?? board.palette[role]}
+                    onChange={(e) => setColor(role, e.target.value)}
                   />
                 </label>
                 <button
@@ -281,10 +339,17 @@ export function Editor({
               .
             </p>
           </section>
-        </div>
-        <div className={css({ display: "grid", gap: "5" })}>
-          <Playground palette={board.palette} />
-          <section className={s.panel}>
+          <section hidden={section !== "Typography"} className={s.panel}>
+            <h2>Typography</h2>
+            <Typography
+              value={board.typography}
+              change={(typography) => setBoard({ ...board, typography })}
+              sample={sample}
+              setSample={setSample}
+            />
+          </section>
+          {section === "JSON" && <JsonTools board={board} invalid={invalid} />}
+          <section hidden={section !== "References"} className={s.panel}>
             <div
               className={css({
                 display: "flex",
@@ -300,17 +365,42 @@ export function Editor({
                   References are inspiration, not official collaborations.
                 </p>
               </div>
-              <label className={s.button}>
-                {busy ? "Uploading…" : "Upload image"}
+              <label className={s.field}>
+                <span className={s.row}>
+                  <Upload size={16} /> Upload image
+                </span>
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  hidden
                   disabled={busy}
                   onChange={(e) => void upload(e.target.files?.[0])}
                 />
               </label>
             </div>
+            <button
+              className={s.button}
+              onClick={() =>
+                setBoard({
+                  ...board,
+                  references: [
+                    ...board.references,
+                    {
+                      id: crypto.randomUUID(),
+                      image: "",
+                      title: "Source reference",
+                      description: "",
+                    },
+                  ],
+                })
+              }
+            >
+              <Plus size={16} /> Add source link
+            </button>
+            {!board.references.length && (
+              <p className={s.muted}>
+                Upload an image or add a source-page link to get started.
+              </p>
+            )}
             <div className={s.refGrid}>
               {board.references.map((ref) => (
                 <article
@@ -322,7 +412,7 @@ export function Editor({
                     overflow: "hidden",
                   })}
                 >
-                  <img src={ref.image} alt="" className={s.refImage} />
+                  <ReferenceImage key={ref.image} reference={ref} />
                   <div className={css({ p: "3" })}>
                     <input
                       aria-label="Reference title"
@@ -351,9 +441,18 @@ export function Editor({
                         })
                       }
                     />
-                    {ref.sourceUrl && (
+                    <input
+                      aria-label="Source attribution"
+                      className={s.input}
+                      placeholder="Source attribution"
+                      value={ref.attribution ?? ""}
+                      onChange={(e) =>
+                        updateRef(ref.id, { attribution: e.target.value })
+                      }
+                    />
+                    {ref.sourceUrl && sourceUrl(ref.sourceUrl) && (
                       <a href={ref.sourceUrl} target="_blank" rel="noreferrer">
-                        Open original source ↗
+                        <ExternalLink size={16} /> Open source page
                       </a>
                     )}
                     <button
@@ -367,15 +466,40 @@ export function Editor({
                         })
                       }
                     >
-                      Remove
+                      <Trash2 size={16} /> Remove
                     </button>
                   </div>
                 </article>
               ))}
             </div>
           </section>
+        </fieldset>
+        <div className={s.preview}>
+          <Playground
+            palette={board.palette}
+            typography={board.typography}
+            sample={sample}
+          />
         </div>
       </div>
     </>
+  );
+}
+function ReferenceImage({ reference }: { reference: ReferenceItem }) {
+  const [missing, setMissing] = useState(false);
+  if (!imagePath(reference.image) || missing)
+    return (
+      <p className={s.row}>
+        <ImageOff size={16} />{" "}
+        {reference.image ? "Image unavailable" : "Source link only"}
+      </p>
+    );
+  return (
+    <img
+      src={reference.image}
+      alt={reference.title}
+      className={s.refImage}
+      onError={() => setMissing(true)}
+    />
   );
 }
