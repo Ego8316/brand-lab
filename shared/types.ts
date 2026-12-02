@@ -1,3 +1,4 @@
+import type { VisualLanguage } from "./visualLanguage";
 export const paletteRoles = [
   "text",
   "background",
@@ -24,6 +25,7 @@ export interface Moodboard {
   tags: string[];
   palette: Palette;
   paletteVariations?: PaletteVariations;
+  visualLanguage?: VisualLanguage;
   typography: {
     heading: string;
     body: string;

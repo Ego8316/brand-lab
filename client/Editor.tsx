@@ -34,6 +34,7 @@ import {
   withVariations,
 } from "../shared/paletteVariations";
 import { PaletteExplorer } from "./PaletteExplorer";
+import { VisualLanguage } from "./VisualLanguage";
 import { ReferenceImage } from "./ReferenceImage";
 import { moveReference, previewDefaults } from "../shared/workspace";
 import { Playground } from "./Playground";
@@ -288,18 +289,23 @@ export function Editor({
       <div className={focused ? s.stack : s.twoCol}>
         <fieldset className={s.stack} hidden={focused} disabled={busy}>
           <nav className={s.row} aria-label="Editor sections">
-            {["Overview", "Palette", "Typography", "References", "JSON"].map(
-              (tab) => (
-                <button
-                  key={tab}
-                  className={s.button}
-                  aria-pressed={section === tab}
-                  onClick={() => setSection(tab)}
-                >
-                  {tab}
-                </button>
-              ),
-            )}
+            {[
+              "Overview",
+              "Palette",
+              "Typography",
+              "References",
+              "Visual Language",
+              "JSON",
+            ].map((tab) => (
+              <button
+                key={tab}
+                className={s.button}
+                aria-pressed={section === tab}
+                onClick={() => setSection(tab)}
+              >
+                {tab}
+              </button>
+            ))}
           </nav>
           <section hidden={section !== "Overview"} className={s.panel}>
             <h2>Identity notes</h2>
@@ -460,6 +466,21 @@ export function Editor({
               />
             )}
           </section>
+          {section === "Visual Language" && (
+            <section className={s.panel}>
+              <h2>Visual Language</h2>
+              <VisualLanguage
+                board={board}
+                scenario={scenario}
+                change={(visualLanguage) =>
+                  setBoard({ ...board, visualLanguage })
+                }
+                reset={() =>
+                  setBoard({ ...board, visualLanguage: initial.visualLanguage })
+                }
+              />
+            </section>
+          )}
           {section === "JSON" && (
             <JsonTools
               board={{ ...board, updatedAt: initial.updatedAt }}
@@ -693,6 +714,7 @@ export function Editor({
               <Playground
                 palette={board.palette}
                 typography={board.typography}
+                visualLanguage={board.visualLanguage}
                 scenario={scenario}
                 sample={sample}
                 content={previewCopy}
@@ -761,6 +783,7 @@ export function Editor({
                 scenario={scenario}
                 palette={board.palette}
                 typography={board.typography}
+                visualLanguage={board.visualLanguage}
                 sample={sample}
               />
             </div>

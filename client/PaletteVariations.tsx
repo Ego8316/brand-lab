@@ -220,6 +220,7 @@ export function PaletteVariations({
                     <Playground
                       palette={item.colors}
                       typography={board.typography}
+                      visualLanguage={board.visualLanguage}
                       scenario={scenario}
                       interactive={false}
                     />

@@ -17,3 +17,5 @@ Before editing, inspect the relevant code, tests and README. Add tests for bug f
 Keep preview focus, zoom, and sample copy in UI state. Route reference reordering through editor history. Only use validated local asset paths for gallery and lightbox images.
 
 Palette variation helpers own active ID and derive the compatibility palette. Keep variant activation, edits, and reset in the normal moodboard history. A single legacy palette appears as a Default variation without rewriting files at load.
+
+Visual-language values are bounded enums and integers. Derive safe scoped CSS variables in the shared visual-language module and honor reduced motion in preview styles. Use the same renderer for preset comparison and normal scenarios.

@@ -2,6 +2,8 @@ import {
   resolvePreviewContent,
   type PreviewContent,
 } from "../shared/workspace";
+import { Sparkles } from "lucide-react";
+import { visualVariables, type VisualLanguage } from "../shared/visualLanguage";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Palette, MoodboardInput } from "../shared/types";
 import { previewVariables, scenarios, type Scenario } from "../shared/preview";
@@ -63,7 +65,7 @@ function Lobby({
             border: "2px solid currentColor",
           })}
         >
-          <small>ROOM CODE</small>
+          <small data-preview-surface>ROOM CODE</small>
           <strong
             className={css({
               display: "block",
@@ -85,6 +87,7 @@ function Lobby({
       >
         {Array.from({ length: players }, (_, index) => (
           <div
+            data-preview-surface
             key={index}
             className={css({
               p: "4",
@@ -130,6 +133,7 @@ function Lobby({
         })}
       >
         <button
+          data-preview-action
           disabled={!interactive}
           onClick={() => setPlayers((value) => (value === 4 ? 2 : value + 1))}
           className={css({
@@ -179,6 +183,7 @@ function Lobby({
           Reset
         </button>
         <strong
+          data-preview-surface
           className={css({
             ml: { sm: "auto" },
             fontSize: "3xl",
@@ -216,6 +221,7 @@ function Selection({ interactive }: { interactive: boolean }) {
           ["Snack Stack", "Build the tallest tower before time runs out."],
         ].map(([title, description]) => (
           <article
+            data-preview-surface
             key={title}
             className={css({
               border: "2px solid var(--preview-secondary)",
@@ -226,6 +232,7 @@ function Selection({ interactive }: { interactive: boolean }) {
             <h3>{title}</h3>
             <p>{description}</p>
             <button
+              data-preview-action
               disabled={!interactive}
               className={action}
               onClick={() => setGame(title)}
@@ -255,6 +262,7 @@ function Results({ interactive }: { interactive: boolean }) {
         2,450
       </strong>
       <button
+        data-preview-action
         disabled={!interactive}
         className={action}
         onClick={() => setReplay(true)}
@@ -270,6 +278,8 @@ export function Playground({
   typography,
   sample = "",
   content,
+  visualLanguage,
+  grammar = false,
   scenario = "lobby",
   interactive = true,
 }: {
@@ -277,6 +287,8 @@ export function Playground({
   typography: MoodboardInput["typography"];
   sample?: string;
   content?: PreviewContent;
+  visualLanguage?: VisualLanguage;
+  grammar?: boolean;
   scenario?: Scenario;
   interactive?: boolean;
 }) {
@@ -284,15 +296,42 @@ export function Playground({
   const Preview = previews[scenario];
   return (
     <section
-      aria-label={scenarios[scenario]}
-      style={previewVariables(palette, typography) as CSSProperties}
+      aria-label={grammar ? "Design grammar" : scenarios[scenario]}
+      style={
+        {
+          ...previewVariables(palette, typography),
+          ...visualVariables(visualLanguage),
+        } as CSSProperties
+      }
       className={css({
-        borderRadius: "2xl",
+        borderRadius: "var(--visual-radius)",
+        backgroundImage: "var(--visual-pattern)",
+        backgroundSize: "12px 12px",
+        "& [data-preview-surface]": {
+          border: "var(--visual-border)",
+          borderRadius: "var(--visual-radius)",
+          boxShadow: "var(--visual-shadow)",
+        },
+        "& button[data-preview-action]": {
+          border: "var(--visual-border)",
+          borderRadius: "var(--visual-radius)",
+          boxShadow: "var(--visual-action-shadow)",
+          bg: "var(--visual-action-fill) !important",
+          color: "var(--visual-action-ink) !important",
+          transition: "transform 140ms ease",
+          _hover: { transform: "var(--visual-hover)" },
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          "& button[data-preview-action]": {
+            transition: "none",
+            _hover: { transform: "none" },
+          },
+        },
         p: { base: "4", md: "6" },
         minH: "420px",
         overflowWrap: "anywhere",
         color: "var(--preview-text)",
-        bg: "var(--preview-background)",
+        backgroundColor: "var(--preview-background)",
         fontFamily: "var(--preview-body)",
         fontWeight: "var(--preview-body-weight)",
         "& :is(h2, h3)": {
@@ -304,7 +343,59 @@ export function Playground({
       {fontStatus === "unavailable" && (
         <small role="status">Online font unavailable. Using fallback.</small>
       )}
-      <Preview sample={sample} content={content} interactive={interactive} />
+      {grammar ? (
+        <div className={css({ display: "grid", gap: "4" })}>
+          <h2>Design grammar</h2>
+          <article data-preview-surface className={css({ p: "4" })}>
+            <h3>Player tile</h3>
+            <p>Nova · Ready</p>
+          </article>
+          <label>
+            Player name{" "}
+            <input
+              data-preview-surface
+              className={css({
+                p: "2",
+                w: "full",
+                bg: "var(--preview-background)",
+                color: "var(--preview-text)",
+              })}
+              placeholder="Nova"
+            />
+          </label>
+          <div
+            className={css({
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "3",
+              alignItems: "center",
+            })}
+          >
+            <button data-preview-action className={action}>
+              Join game
+            </button>
+            <span data-preview-surface className={css({ p: "2" })}>
+              Ready
+            </span>
+            <strong data-preview-surface className={css({ p: "2" })}>
+              30s
+            </strong>
+            <span
+              aria-label="Sparkles icon"
+              className={css({
+                p: "2",
+                borderRadius: "var(--visual-radius)",
+                bg: "var(--visual-icon-bg)",
+                color: "var(--visual-icon-ink)",
+              })}
+            >
+              <Sparkles size={20} />
+            </span>
+          </div>
+        </div>
+      ) : (
+        <Preview sample={sample} content={content} interactive={interactive} />
+      )}
     </section>
   );
 }

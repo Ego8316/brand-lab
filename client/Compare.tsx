@@ -127,6 +127,7 @@ export function Compare({
                   <Playground
                     palette={board.palette}
                     typography={board.typography}
+                    visualLanguage={board.visualLanguage}
                     scenario={scenario}
                     interactive={false}
                   />

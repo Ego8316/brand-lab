@@ -1,3 +1,4 @@
+import { validateVisual } from "./visualLanguage";
 import type { MoodboardInput, Moodboard } from "./types";
 import {
   activeVariation,
@@ -98,6 +99,9 @@ export function validateBoard(value: unknown, legacy = false): MoodboardInput {
     palette,
     ...(paletteVariations ? { paletteVariations } : {}),
     typography,
+    ...(board.visualLanguage === undefined
+      ? {}
+      : { visualLanguage: validateVisual(board.visualLanguage) }),
     designNotes: array(board.designNotes, "designNotes", 30).map((note, i) =>
       string(note, `designNotes[${i}]`, 500),
     ),
