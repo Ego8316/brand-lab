@@ -1,0 +1,38 @@
+import { describe, expect, test } from "bun:test";
+import { createApp } from "../server/app";
+
+describe("moodboard API", () => {
+  const app = createApp();
+
+  test("reports health and returns bundled moodboards", async () => {
+    const health = await app.handle(new Request("http://localhost/api/health"));
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({ ok: true });
+
+    const response = await app.handle(
+      new Request("http://localhost/api/moodboards"),
+    );
+    const boards = (await response.json()) as Array<{ name: string }>;
+    expect(response.status).toBe(200);
+    expect(boards).toHaveLength(4);
+    expect(boards.map((board) => board.name)).toContain("Toybox Energy");
+  });
+
+  test("rejects an invalid uploaded file", async () => {
+    const data = new FormData();
+    data.append(
+      "file",
+      new File(["not an image"], "trick.png", { type: "image/png" }),
+    );
+    const response = await app.handle(
+      new Request("http://localhost/api/assets", {
+        method: "POST",
+        body: data,
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "Only valid PNG, JPEG and WebP images are accepted",
+    });
+  });
+});

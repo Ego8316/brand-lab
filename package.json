@@ -1,0 +1,49 @@
+{
+  "name": "brand-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "bun run --parallel dev:server dev:client",
+    "dev:server": "bun --watch server/index.ts",
+    "dev:client": "vite",
+    "build": "bun run panda:codegen && vite build",
+    "start": "NODE_ENV=production bun server/index.ts",
+    "panda:codegen": "panda codegen",
+    "prepare": "bun run panda:codegen",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "bun run panda:codegen && tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build"
+  },
+  "dependencies": {
+    "@elysiajs/cors": "latest",
+    "@elysiajs/static": "latest",
+    "@fontsource/fredoka": "latest",
+    "@fontsource/lilita-one": "latest",
+    "elysia": "latest",
+    "react": "latest",
+    "react-dom": "latest"
+  },
+  "devDependencies": {
+    "@eslint/js": "latest",
+    "@pandacss/dev": "latest",
+    "@pandacss/preset-base": "latest",
+    "@pandacss/preset-panda": "latest",
+    "@types/bun": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "eslint": "latest",
+    "eslint-plugin-react-hooks": "latest",
+    "eslint-plugin-react-refresh": "latest",
+    "globals": "latest",
+    "prettier": "latest",
+    "typescript": "^6.0.2",
+    "typescript-eslint": "latest",
+    "vite": "latest"
+  }
+}

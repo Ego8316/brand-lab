@@ -1,0 +1,150 @@
+[
+  {
+    "id": "toybox-energy",
+    "name": "Toybox Energy",
+    "description": "Chunky shapes, tactile surfaces and joyful contrasts for interfaces that feel like opening a box of toys.",
+    "tags": ["playful", "chunky", "tactile"],
+    "palette": {
+      "text": "#FFFFFF",
+      "background": "#2C1464",
+      "primary": "#FF5CB8",
+      "secondary": "#35D9FF",
+      "accent": "#FFE14D"
+    },
+    "typography": { "heading": "Lilita One", "body": "Fredoka" },
+    "designNotes": [
+      "Use rounded silhouettes with confident outlines.",
+      "Let one bright accent signal interaction.",
+      "Keep motion bouncy but optional."
+    ],
+    "references": [
+      {
+        "id": "toy-blocks",
+        "image": "/demo/toy-blocks.svg",
+        "title": "Building blocks",
+        "attribution": "Original Brand Lab illustration",
+        "description": "Stacked geometry and friendly depth; inspiration only."
+      },
+      {
+        "id": "toy-spring",
+        "image": "/demo/toy-spring.svg",
+        "title": "Spring shapes",
+        "attribution": "Original Brand Lab illustration",
+        "description": "Loops and dots suggest energetic motion; inspiration only."
+      }
+    ],
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "cartoon-rebellion",
+    "name": "Cartoon Rebellion",
+    "description": "A scrappy editorial direction mixing hand-drawn marks, loud stickers and imperfect composition.",
+    "tags": ["bold", "hand-drawn", "irreverent"],
+    "palette": {
+      "text": "#18121F",
+      "background": "#FFF4DE",
+      "primary": "#F24B3E",
+      "secondary": "#7768E8",
+      "accent": "#B9EF5B"
+    },
+    "typography": { "heading": "Lilita One", "body": "Fredoka" },
+    "designNotes": [
+      "Break the grid sparingly.",
+      "Pair expressive display type with calm body copy.",
+      "Use rough marks as seasoning, not structure."
+    ],
+    "references": [
+      {
+        "id": "rebel-burst",
+        "image": "/demo/rebel-burst.svg",
+        "title": "Sticker burst",
+        "attribution": "Original Brand Lab illustration",
+        "description": "Layered sticker shapes with deliberate misregistration; inspiration only."
+      },
+      {
+        "id": "rebel-zine",
+        "image": "/demo/rebel-zine.svg",
+        "title": "Mini zine",
+        "attribution": "Original Brand Lab illustration",
+        "description": "Editorial blocks and scribbled arrows; inspiration only."
+      }
+    ],
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "arcade-mayhem",
+    "name": "Arcade Mayhem",
+    "description": "A high-score world of neon lanes, pixel rhythms and deep-space panels without sacrificing legibility.",
+    "tags": ["neon", "digital", "kinetic"],
+    "palette": {
+      "text": "#F8FBFF",
+      "background": "#12122E",
+      "primary": "#7C4DFF",
+      "secondary": "#00E5C3",
+      "accent": "#FFB000"
+    },
+    "typography": { "heading": "Lilita One", "body": "Fredoka" },
+    "designNotes": [
+      "Reserve glow for focal controls.",
+      "Mix pixel motifs with smooth typography.",
+      "Build depth from nested dark surfaces."
+    ],
+    "references": [
+      {
+        "id": "arcade-grid",
+        "image": "/demo/arcade-grid.svg",
+        "title": "Neon grid",
+        "attribution": "Original Brand Lab illustration",
+        "description": "Perspective lanes and a rising pixel sun; inspiration only."
+      },
+      {
+        "id": "arcade-score",
+        "image": "/demo/arcade-score.svg",
+        "title": "Score panel",
+        "attribution": "Original Brand Lab illustration",
+        "description": "A modular score readout with restrained glow; inspiration only."
+      }
+    ],
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "game-show-atmosphere",
+    "name": "Game Show Atmosphere",
+    "description": "Warm spotlights, big reveals and polished stage graphics for moments that deserve a little ceremony.",
+    "tags": ["theatrical", "polished", "celebratory"],
+    "palette": {
+      "text": "#FFF9FF",
+      "background": "#35106F",
+      "primary": "#FF3FA4",
+      "secondary": "#00E5F5",
+      "accent": "#FFCE32"
+    },
+    "typography": { "heading": "Lilita One", "body": "Fredoka" },
+    "designNotes": [
+      "Frame key moments like a stage reveal.",
+      "Use gold as a reward cue, not a status color.",
+      "Balance spectacle with generous whitespace."
+    ],
+    "references": [
+      {
+        "id": "show-stage",
+        "image": "/demo/show-stage.svg",
+        "title": "Spotlight stage",
+        "attribution": "Original Brand Lab illustration",
+        "description": "A simple stage, curtains and pools of light; inspiration only."
+      },
+      {
+        "id": "show-cards",
+        "image": "/demo/show-cards.svg",
+        "title": "Reveal cards",
+        "attribution": "Original Brand Lab illustration",
+        "description": "Tiered answer cards ready for a reveal; inspiration only."
+      }
+    ],
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  }
+]
