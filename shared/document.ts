@@ -1,10 +1,9 @@
+import type { MoodboardInput, Moodboard } from "./types";
 import {
-  isHexColor,
-  paletteRoles,
-  type MoodboardInput,
-  type Moodboard,
-  type Palette,
-} from "./types";
+  activeVariation,
+  parsePalette,
+  parseVariations,
+} from "./paletteVariations";
 
 import { bundledFamilies, validFamily, validWeight } from "./fontCatalog";
 
@@ -60,15 +59,17 @@ export function validateBoard(value: unknown, legacy = false): MoodboardInput {
   const board = record(value, "moodboard");
   const name = string(board.name, "name", 120).trim();
   if (!name) throw new Error("name must not be blank");
-  const colors = record(board.palette, "palette");
-  const palette = Object.fromEntries(
-    paletteRoles.map((role) => {
-      const color = colors[role];
-      if (typeof color !== "string" || !isHexColor(color))
-        throw new Error(`palette.${role} must be a six-digit HEX color`);
-      return [role, color.toUpperCase()];
-    }),
-  ) as Palette;
+  const paletteVariations =
+    board.paletteVariations === undefined
+      ? undefined
+      : parseVariations(board.paletteVariations);
+  const legacyPalette =
+    board.palette === undefined && paletteVariations
+      ? undefined
+      : parsePalette(board.palette);
+  const palette = paletteVariations
+    ? activeVariation(paletteVariations).colors
+    : legacyPalette!;
   const type = record(board.typography ?? defaults, "typography");
   const typography: MoodboardInput["typography"] = { ...defaults };
   for (const role of ["heading", "body"] as const) {
@@ -95,6 +96,7 @@ export function validateBoard(value: unknown, legacy = false): MoodboardInput {
       string(tag, `tags[${i}]`, 40),
     ),
     palette,
+    ...(paletteVariations ? { paletteVariations } : {}),
     typography,
     designNotes: array(board.designNotes, "designNotes", 30).map((note, i) =>
       string(note, `designNotes[${i}]`, 500),

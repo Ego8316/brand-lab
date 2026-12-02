@@ -24,6 +24,7 @@ Open <http://127.0.0.1:5173>. For a local production-style build, run `bun run b
 - **Browse Google Fonts** searches the Fontsource Google catalog by family and category. Preview a heading and body pairing against the current pairing, then apply it as one edit. Metadata is cached locally when possible. Online previews request the selected normal weight from Google Fonts. If loading fails, check your connection or use a bundled family. Cached metadata can still be browsed offline. Browser font files may be evicted, so online families are not guaranteed to work offline.
 - **Undo / Redo** controls stay at the bottom of the editing workspace. Use Ctrl+Z to undo and Ctrl+Y or Ctrl+Shift+Z to redo. On macOS use Cmd+Z and Cmd+Shift+Z. Focus the workspace or a toolbar button for board-level shortcuts. Text fields retain native text undo and redo. Saving preserves up to 100 edit steps in the active session. Closing or switching boards, including opening an imported board, starts a fresh history.
 - **Explore color variants** adjusts hue, saturation and lightness for a selected role. Apply lighter, darker, saturation or hue variants and check contrast for actual preview text and fills.
+- **Palette variations** keeps named color experiments inside one board. Switch, duplicate, annotate, compare, or reset variations to the last save. Locked roles stay unchanged in generated suggestions. Activation and edits are undoable.
 - **Compare** places two saved moodboards side by side on wide screens and stacks them on narrow screens. Both use the same Game Lobby, Game Selection or Results Screen scenario. Swap sides, copy colors or open a board in the editor.
 - **References** accepts local PNG, JPEG and WebP images up to 5 MB or source-page links with attribution. Source links are opened on request. Brand Lab does not fetch or hotlink their images.
 - **JSON** exports or copies the selected board, including current unsaved editor values and the last saved metadata. **Import JSON** accepts a file or pasted document. Review the preview and confirm to create new boards with fresh IDs.
@@ -32,6 +33,8 @@ Open <http://127.0.0.1:5173>. For a local production-style build, run `bun run b
 These instructions are also available from **Help**.
 
 ## JSON format and local data
+
+The optional `paletteVariations` version 1 object contains `activeId` and an ordered `items` list. Each item has `id`, `name`, `colors`, and optional `notes`. The legacy `palette` mirrors the active item. Older documents still import and appear as one Default variation. Export includes all saved or draft variations according to the normal export workflow. Asset paths work as described below.
 
 The [shared validator and exact example](shared/document.ts) define version 1. The envelope has `version: 1` and a `moodboard` object with name, description, tags, palette, typography, design notes and references. Exports also carry the board ID and timestamps. Legacy bare objects and arrays from the previous collection export are accepted. Missing typography defaults to Lilita One and Fredoka.
 

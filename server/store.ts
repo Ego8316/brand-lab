@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import type { Moodboard, MoodboardInput } from "../shared/types";
+import { variationsOf, withVariations } from "../shared/paletteVariations";
 import { defaults, importDocument, validateBoard } from "../shared/document";
 
 export const DATA_ROOT = join(process.cwd(), ".brand-lab");
@@ -34,10 +35,12 @@ export function ensureStore() {
 export async function listMoodboards(): Promise<Moodboard[]> {
   await ensureStore();
   const boards = JSON.parse(await readFile(DATA_FILE, "utf8")) as Moodboard[];
-  return boards.map((board) => ({
-    ...board,
-    typography: { ...defaults, ...board.typography },
-  }));
+  return boards.map((board) =>
+    withVariations(
+      { ...board, typography: { ...defaults, ...board.typography } },
+      variationsOf(board),
+    ),
+  );
 }
 
 async function save(items: Moodboard[]): Promise<void> {

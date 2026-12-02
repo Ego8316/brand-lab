@@ -23,6 +23,7 @@ export interface Moodboard {
   description: string;
   tags: string[];
   palette: Palette;
+  paletteVariations?: PaletteVariations;
   typography: {
     heading: string;
     body: string;
@@ -73,3 +74,4 @@ export function contrastRatio(foreground: string, background: string): number {
   );
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
+import type { PaletteVariations } from "./paletteVariations";

@@ -27,6 +27,12 @@ import { sourceUrl } from "../shared/document";
 import { Typography } from "./Typography";
 import { JsonTools } from "./JsonTools";
 import { api } from "./api";
+import { PaletteVariations } from "./PaletteVariations";
+import {
+  variationsOf,
+  withPalette,
+  withVariations,
+} from "../shared/paletteVariations";
 import { PaletteExplorer } from "./PaletteExplorer";
 import { ReferenceImage } from "./ReferenceImage";
 import { moveReference, previewDefaults } from "../shared/workspace";
@@ -126,10 +132,9 @@ export function Editor({
       [role]: normalized ? undefined : "Use a 3- or 6-digit HEX color",
     }));
     if (normalized)
-      setBoard((current) => ({
-        ...current,
-        palette: { ...current.palette, [role]: normalized },
-      }));
+      setBoard((current) =>
+        withPalette(current, { ...current.palette, [role]: normalized }),
+      );
   };
   const copy = async (value: string, label: string) => {
     try {
@@ -363,7 +368,7 @@ export function Editor({
               <button
                 className={s.button}
                 onClick={() => {
-                  setBoard({ ...board, palette: initial.palette });
+                  setBoard(withVariations(board, variationsOf(initial)));
                   setErrors({});
                   setHex({});
                 }}
@@ -694,6 +699,22 @@ export function Editor({
               />
             )}
           </dialog>
+          {!focused && (
+            <PaletteVariations
+              board={board}
+              scenario={scenario}
+              change={(set) => {
+                setBoard(withVariations(board, set));
+                setHex({});
+                setErrors({});
+              }}
+              reset={() => {
+                setBoard(withVariations(board, variationsOf(initial)));
+                setHex({});
+                setErrors({});
+              }}
+            />
+          )}
           <details>
             <summary>Lobby preview content</summary>
             <div className={s.row}>

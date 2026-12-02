@@ -15,3 +15,5 @@ The shared font catalog validates Fontsource metadata and gates Google Fonts CSS
 Before editing, inspect the relevant code, tests and README. Add tests for bug fixes and important behavior. Run `bun run format` as needed and `bun run check` to verify lint, formatting, types, tests and the production build. Review the diff for unintended changes, update documentation, and summarize the changes, checks actually run, results and limitations.
 
 Keep preview focus, zoom, and sample copy in UI state. Route reference reordering through editor history. Only use validated local asset paths for gallery and lightbox images.
+
+Palette variation helpers own active ID and derive the compatibility palette. Keep variant activation, edits, and reset in the normal moodboard history. A single legacy palette appears as a Default variation without rewriting files at load.
