@@ -34,6 +34,7 @@ import {
   withVariations,
 } from "../shared/paletteVariations";
 import { PaletteExplorer } from "./PaletteExplorer";
+import { DesignExport } from "./DesignExport";
 import { StyleGuide } from "./StyleGuide";
 import { VisualLanguage } from "./VisualLanguage";
 import { ReferenceImage } from "./ReferenceImage";
@@ -287,517 +288,551 @@ export function Editor({
           {message}
         </div>
       )}
-      <div className={focused ? s.stack : s.twoCol}>
-        <fieldset className={s.stack} hidden={focused} disabled={busy}>
-          <nav className={s.row} aria-label="Editor sections">
-            {[
-              "Overview",
-              "Palette",
-              "Typography",
-              "References",
-              "Visual Language",
-              "Style Guide",
-              "JSON",
-            ].map((tab) => (
-              <button
-                key={tab}
-                className={s.button}
-                aria-pressed={section === tab}
-                onClick={() => setSection(tab)}
+      {section === "Design Export" ? (
+        <DesignExport board={board} close={() => setSection("Overview")} />
+      ) : (
+        <div className={focused ? s.stack : s.twoCol}>
+          <fieldset className={s.stack} hidden={focused} disabled={busy}>
+            <button
+              className={s.button}
+              disabled={invalid}
+              onClick={() => {
+                setFocused(false);
+                setSection("Design Export");
+              }}
+            >
+              Export Design System
+            </button>
+            <nav className={s.row} aria-label="Editor sections">
+              {[
+                "Overview",
+                "Palette",
+                "Typography",
+                "References",
+                "Visual Language",
+                "Style Guide",
+                "JSON",
+              ].map((tab) => (
+                <button
+                  key={tab}
+                  className={s.button}
+                  aria-pressed={section === tab}
+                  onClick={() => setSection(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </nav>
+            <section hidden={section !== "Overview"} className={s.panel}>
+              <h2>Identity notes</h2>
+              <label className={s.field}>
+                <span className={s.label}>Name</span>
+                <input
+                  className={s.input}
+                  value={board.name}
+                  onChange={(e) => setBoard({ ...board, name: e.target.value })}
+                />
+              </label>
+              <label className={s.field}>
+                <span className={s.label}>Description</span>
+                <textarea
+                  className={s.textarea}
+                  value={board.description}
+                  onChange={(e) =>
+                    setBoard({ ...board, description: e.target.value })
+                  }
+                />
+              </label>
+              <label className={s.field}>
+                <span className={s.label}>
+                  Mood tags <small>(comma-separated)</small>
+                </span>
+                <input
+                  className={s.input}
+                  key={history.revision}
+                  defaultValue={board.tags.join(", ")}
+                  onChange={(e) =>
+                    setBoard({
+                      ...board,
+                      tags: e.target.value
+                        .split(",")
+                        .map((tag) => tag.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                />
+              </label>
+              <label className={s.field}>
+                <span className={s.label}>
+                  Design notes <small>(one per line)</small>
+                </span>
+                <textarea
+                  className={s.textarea}
+                  key={history.revision}
+                  defaultValue={board.designNotes.join("\n")}
+                  onChange={(e) =>
+                    setBoard({
+                      ...board,
+                      designNotes: e.target.value.split("\n").filter(Boolean),
+                    })
+                  }
+                />
+              </label>
+            </section>
+            <section hidden={section !== "Palette"} className={s.panel}>
+              <div className={s.row}>
+                <div>
+                  <h2>Palette</h2>
+                  <p className={s.muted}>
+                    Brand roles—not semantic success or error colors.
+                  </p>
+                </div>
+                <button
+                  className={s.button}
+                  onClick={() => {
+                    setBoard(withVariations(board, variationsOf(initial)));
+                    setErrors({});
+                    setHex({});
+                  }}
+                >
+                  <RotateCcw size={16} /> Reset
+                </button>
+                <button
+                  className={s.button}
+                  onClick={() =>
+                    void copy(JSON.stringify(board.palette, null, 2), "Palette")
+                  }
+                >
+                  Copy all
+                </button>
+              </div>
+              {paletteRoles.map((role) => (
+                <div
+                  className={css({
+                    display: "grid",
+                    gridTemplateColumns: "36px 1fr auto",
+                    gap: "2",
+                    alignItems: "center",
+                    mb: "3",
+                  })}
+                  key={role}
+                >
+                  <input
+                    aria-label={`${role} color picker`}
+                    type="color"
+                    value={board.palette[role]}
+                    onChange={(e) => setColor(role, e.target.value)}
+                    className={css({
+                      w: "36px",
+                      h: "36px",
+                      border: "0",
+                      p: "0",
+                      bg: "transparent",
+                      cursor: "pointer",
+                    })}
+                  />
+                  <label>
+                    <span className={s.label}>
+                      {role[0].toUpperCase() + role.slice(1)}
+                    </span>
+                    <input
+                      aria-invalid={Boolean(errors[role])}
+                      className={s.input}
+                      value={hex[role] ?? board.palette[role]}
+                      onChange={(e) => setColor(role, e.target.value)}
+                    />
+                  </label>
+                  <button
+                    className={s.button}
+                    aria-label={`Copy ${role}`}
+                    onClick={() => void copy(board.palette[role], role)}
+                  >
+                    Copy
+                  </button>
+                  {errors[role] && (
+                    <small
+                      className={css({
+                        color: "#a8322a",
+                        gridColumn: "2 / -1",
+                      })}
+                    >
+                      {errors[role]}
+                    </small>
+                  )}
+                </div>
+              ))}
+              <p className={s.muted}>
+                Text/background contrast: <strong>{ratio.toFixed(2)}:1</strong>{" "}
+                —{" "}
+                {ratio >= 7
+                  ? "AAA"
+                  : ratio >= 4.5
+                    ? "AA for normal text"
+                    : ratio >= 3
+                      ? "large text only"
+                      : "fails WCAG text guidance"}
+                .
+              </p>
+              <PaletteExplorer palette={board.palette} change={setColor} />
+            </section>
+            <section hidden={section !== "Typography"} className={s.panel}>
+              <h2>Typography</h2>
+              {section === "Typography" && (
+                <Typography
+                  value={board.typography}
+                  change={(typography) => setBoard({ ...board, typography })}
+                  sample={sample}
+                  setSample={setSample}
+                />
+              )}
+            </section>
+            {section === "Style Guide" && (
+              <StyleGuide
+                board={board}
+                change={(styleGuide) => setBoard({ ...board, styleGuide })}
+              />
+            )}
+            {section === "Visual Language" && (
+              <section className={s.panel}>
+                <h2>Visual Language</h2>
+                <VisualLanguage
+                  board={board}
+                  scenario={scenario}
+                  change={(visualLanguage) =>
+                    setBoard({ ...board, visualLanguage })
+                  }
+                  reset={() =>
+                    setBoard({
+                      ...board,
+                      visualLanguage: initial.visualLanguage,
+                    })
+                  }
+                />
+              </section>
+            )}
+            {section === "JSON" && (
+              <JsonTools
+                board={{ ...board, updatedAt: initial.updatedAt }}
+                invalid={invalid}
+              />
+            )}
+            <section hidden={section !== "References"} className={s.panel}>
+              <div
+                className={css({
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "3",
+                  mb: "4",
+                })}
               >
-                {tab}
+                <div>
+                  <h2>Inspiration references</h2>
+                  <p className={s.muted}>
+                    References are inspiration, not official collaborations.
+                  </p>
+                </div>
+                <label className={s.field}>
+                  <span className={s.row}>
+                    <Upload size={16} /> Upload image
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={busy}
+                    onChange={(e) => void upload(e.target.files?.[0])}
+                  />
+                </label>
+              </div>
+              <button
+                className={s.button}
+                onClick={() =>
+                  setBoard({
+                    ...board,
+                    references: [
+                      ...board.references,
+                      {
+                        id: crypto.randomUUID(),
+                        image: "",
+                        title: "Source reference",
+                        description: "",
+                      },
+                    ],
+                  })
+                }
+              >
+                <Plus size={16} /> Add source link
               </button>
-            ))}
-          </nav>
-          <section hidden={section !== "Overview"} className={s.panel}>
-            <h2>Identity notes</h2>
-            <label className={s.field}>
-              <span className={s.label}>Name</span>
-              <input
-                className={s.input}
-                value={board.name}
-                onChange={(e) => setBoard({ ...board, name: e.target.value })}
-              />
-            </label>
-            <label className={s.field}>
-              <span className={s.label}>Description</span>
-              <textarea
-                className={s.textarea}
-                value={board.description}
-                onChange={(e) =>
-                  setBoard({ ...board, description: e.target.value })
-                }
-              />
-            </label>
-            <label className={s.field}>
-              <span className={s.label}>
-                Mood tags <small>(comma-separated)</small>
-              </span>
-              <input
-                className={s.input}
-                key={history.revision}
-                defaultValue={board.tags.join(", ")}
-                onChange={(e) =>
-                  setBoard({
-                    ...board,
-                    tags: e.target.value
-                      .split(",")
-                      .map((tag) => tag.trim())
-                      .filter(Boolean),
-                  })
-                }
-              />
-            </label>
-            <label className={s.field}>
-              <span className={s.label}>
-                Design notes <small>(one per line)</small>
-              </span>
-              <textarea
-                className={s.textarea}
-                key={history.revision}
-                defaultValue={board.designNotes.join("\n")}
-                onChange={(e) =>
-                  setBoard({
-                    ...board,
-                    designNotes: e.target.value.split("\n").filter(Boolean),
-                  })
-                }
-              />
-            </label>
-          </section>
-          <section hidden={section !== "Palette"} className={s.panel}>
-            <div className={s.row}>
-              <div>
-                <h2>Palette</h2>
+              {!board.references.length && (
                 <p className={s.muted}>
-                  Brand roles—not semantic success or error colors.
+                  Upload an image or add a source-page link to get started.
                 </p>
+              )}
+              <div className={s.refGrid}>
+                {board.references.map((ref, index) => (
+                  <article
+                    key={ref.id}
+                    className={css({
+                      border: "1px solid",
+                      borderColor: "line",
+                      borderRadius: "10px",
+                      overflow: "hidden",
+                    })}
+                  >
+                    <ReferenceImage key={ref.image} reference={ref} expand />
+                    <div className={s.row}>
+                      <button
+                        className={s.button}
+                        aria-label={`Move ${ref.title} up`}
+                        disabled={index === 0}
+                        onClick={() =>
+                          setBoard({
+                            ...board,
+                            references: moveReference(
+                              board.references,
+                              index,
+                              -1,
+                            ),
+                          })
+                        }
+                      >
+                        <ArrowUp size={16} />
+                      </button>
+                      <button
+                        className={s.button}
+                        aria-label={`Move ${ref.title} down`}
+                        disabled={index === board.references.length - 1}
+                        onClick={() =>
+                          setBoard({
+                            ...board,
+                            references: moveReference(
+                              board.references,
+                              index,
+                              1,
+                            ),
+                          })
+                        }
+                      >
+                        <ArrowDown size={16} />
+                      </button>
+                    </div>
+                    <div className={css({ p: "3" })}>
+                      <input
+                        aria-label="Reference title"
+                        className={s.input}
+                        value={ref.title}
+                        onChange={(e) =>
+                          updateRef(ref.id, { title: e.target.value })
+                        }
+                      />
+                      <textarea
+                        aria-label="Reference description"
+                        className={s.textarea}
+                        value={ref.description}
+                        onChange={(e) =>
+                          updateRef(ref.id, { description: e.target.value })
+                        }
+                      />
+                      <input
+                        aria-label="Original source URL"
+                        className={s.input}
+                        placeholder="https:// original source (optional)"
+                        value={ref.sourceUrl ?? ""}
+                        onChange={(e) =>
+                          updateRef(ref.id, {
+                            sourceUrl: e.target.value || undefined,
+                          })
+                        }
+                      />
+                      <input
+                        aria-label="Source attribution"
+                        className={s.input}
+                        placeholder="Source attribution"
+                        value={ref.attribution ?? ""}
+                        onChange={(e) =>
+                          updateRef(ref.id, { attribution: e.target.value })
+                        }
+                      />
+                      {ref.sourceUrl && sourceUrl(ref.sourceUrl) && (
+                        <a
+                          href={ref.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <ExternalLink size={16} /> Open source page
+                        </a>
+                      )}
+                      <button
+                        className={s.dangerButton}
+                        onClick={() =>
+                          setBoard({
+                            ...board,
+                            references: board.references.filter(
+                              (item) => item.id !== ref.id,
+                            ),
+                          })
+                        }
+                      >
+                        <Trash2 size={16} /> Remove
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </fieldset>
+          <div className={focused ? s.stack : s.preview}>
+            <div className={s.row}>
+              <button
+                className={s.button}
+                aria-pressed={focused}
+                onClick={() => setFocused(!focused)}
+              >
+                {focused ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{" "}
+                {focused ? "Exit preview focus" : "Focus preview"}
+              </button>
+              <label>
+                Preview scale{" "}
+                <select
+                  className={s.input}
+                  value={zoom}
+                  onChange={(e) => setZoom(e.target.value)}
+                >
+                  {["Fit", "75%", "100%"].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className={s.field}>
+              Preview scenario
+              <select
+                className={s.input}
+                value={scenario}
+                onChange={(event) =>
+                  setScenario(event.target.value as Scenario)
+                }
+              >
+                {Object.entries(scenarios).map(([key, label]) => (
+                  <option value={key} key={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className={s.button}
+              onClick={() => {
+                setExpandedOpen(true);
+                expanded.current?.showModal();
+              }}
+            >
+              <Maximize2 size={16} /> Expand preview
+            </button>
+            <dialog
+              ref={expanded}
+              aria-label="Expanded preview"
+              onClose={() => setExpandedOpen(false)}
+              className={css({
+                m: "auto",
+                p: "4",
+                w: "min(94vw, 1200px)",
+                maxH: "94vh",
+                bg: "surface",
+                borderRadius: "lg",
+                "&::backdrop": { bg: "#000a" },
+              })}
+            >
+              <button
+                className={s.button}
+                onClick={() => expanded.current?.close()}
+              >
+                Close preview
+              </button>
+              {expandedOpen && (
+                <Playground
+                  palette={board.palette}
+                  typography={board.typography}
+                  visualLanguage={board.visualLanguage}
+                  scenario={scenario}
+                  sample={sample}
+                  content={previewCopy}
+                />
+              )}
+            </dialog>
+            {!focused && (
+              <PaletteVariations
+                board={board}
+                scenario={scenario}
+                change={(set) => {
+                  setBoard(withVariations(board, set));
+                  setHex({});
+                  setErrors({});
+                }}
+                reset={() => {
+                  setBoard(withVariations(board, variationsOf(initial)));
+                  setHex({});
+                  setErrors({});
+                }}
+              />
+            )}
+            <details>
+              <summary>Lobby preview content</summary>
+              <div className={s.row}>
+                {(
+                  [
+                    ["title", "Game name"],
+                    ["players", "Player names (comma-separated)"],
+                    ["cta", "Primary action label"],
+                    ["room", "Room code"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className={s.field} key={key}>
+                    {label}
+                    <input
+                      className={s.input}
+                      value={previewCopy[key]}
+                      maxLength={120}
+                      onChange={(e) =>
+                        setPreviewCopy({
+                          ...previewCopy,
+                          [key]: e.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                ))}
               </div>
               <button
                 className={s.button}
                 onClick={() => {
-                  setBoard(withVariations(board, variationsOf(initial)));
-                  setErrors({});
-                  setHex({});
+                  setPreviewCopy(previewDefaults);
+                  setSample("");
                 }}
               >
-                <RotateCcw size={16} /> Reset
+                Reset preview content
               </button>
-              <button
-                className={s.button}
-                onClick={() =>
-                  void copy(JSON.stringify(board.palette, null, 2), "Palette")
-                }
-              >
-                Copy all
-              </button>
-            </div>
-            {paletteRoles.map((role) => (
+            </details>
+            <div className={css({ overflowX: "auto", minW: 0 })}>
               <div
-                className={css({
-                  display: "grid",
-                  gridTemplateColumns: "36px 1fr auto",
-                  gap: "2",
-                  alignItems: "center",
-                  mb: "3",
-                })}
-                key={role}
+                style={{
+                  width: zoom === "Fit" ? "100%" : 820,
+                  zoom: zoom === "75%" ? 0.75 : 1,
+                }}
               >
-                <input
-                  aria-label={`${role} color picker`}
-                  type="color"
-                  value={board.palette[role]}
-                  onChange={(e) => setColor(role, e.target.value)}
-                  className={css({
-                    w: "36px",
-                    h: "36px",
-                    border: "0",
-                    p: "0",
-                    bg: "transparent",
-                    cursor: "pointer",
-                  })}
+                <Playground
+                  content={previewCopy}
+                  scenario={scenario}
+                  palette={board.palette}
+                  typography={board.typography}
+                  visualLanguage={board.visualLanguage}
+                  sample={sample}
                 />
-                <label>
-                  <span className={s.label}>
-                    {role[0].toUpperCase() + role.slice(1)}
-                  </span>
-                  <input
-                    aria-invalid={Boolean(errors[role])}
-                    className={s.input}
-                    value={hex[role] ?? board.palette[role]}
-                    onChange={(e) => setColor(role, e.target.value)}
-                  />
-                </label>
-                <button
-                  className={s.button}
-                  aria-label={`Copy ${role}`}
-                  onClick={() => void copy(board.palette[role], role)}
-                >
-                  Copy
-                </button>
-                {errors[role] && (
-                  <small
-                    className={css({ color: "#a8322a", gridColumn: "2 / -1" })}
-                  >
-                    {errors[role]}
-                  </small>
-                )}
               </div>
-            ))}
-            <p className={s.muted}>
-              Text/background contrast: <strong>{ratio.toFixed(2)}:1</strong> —{" "}
-              {ratio >= 7
-                ? "AAA"
-                : ratio >= 4.5
-                  ? "AA for normal text"
-                  : ratio >= 3
-                    ? "large text only"
-                    : "fails WCAG text guidance"}
-              .
-            </p>
-            <PaletteExplorer palette={board.palette} change={setColor} />
-          </section>
-          <section hidden={section !== "Typography"} className={s.panel}>
-            <h2>Typography</h2>
-            {section === "Typography" && (
-              <Typography
-                value={board.typography}
-                change={(typography) => setBoard({ ...board, typography })}
-                sample={sample}
-                setSample={setSample}
-              />
-            )}
-          </section>
-          {section === "Style Guide" && (
-            <StyleGuide
-              board={board}
-              change={(styleGuide) => setBoard({ ...board, styleGuide })}
-            />
-          )}
-          {section === "Visual Language" && (
-            <section className={s.panel}>
-              <h2>Visual Language</h2>
-              <VisualLanguage
-                board={board}
-                scenario={scenario}
-                change={(visualLanguage) =>
-                  setBoard({ ...board, visualLanguage })
-                }
-                reset={() =>
-                  setBoard({ ...board, visualLanguage: initial.visualLanguage })
-                }
-              />
-            </section>
-          )}
-          {section === "JSON" && (
-            <JsonTools
-              board={{ ...board, updatedAt: initial.updatedAt }}
-              invalid={invalid}
-            />
-          )}
-          <section hidden={section !== "References"} className={s.panel}>
-            <div
-              className={css({
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "3",
-                mb: "4",
-              })}
-            >
-              <div>
-                <h2>Inspiration references</h2>
-                <p className={s.muted}>
-                  References are inspiration, not official collaborations.
-                </p>
-              </div>
-              <label className={s.field}>
-                <span className={s.row}>
-                  <Upload size={16} /> Upload image
-                </span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  disabled={busy}
-                  onChange={(e) => void upload(e.target.files?.[0])}
-                />
-              </label>
-            </div>
-            <button
-              className={s.button}
-              onClick={() =>
-                setBoard({
-                  ...board,
-                  references: [
-                    ...board.references,
-                    {
-                      id: crypto.randomUUID(),
-                      image: "",
-                      title: "Source reference",
-                      description: "",
-                    },
-                  ],
-                })
-              }
-            >
-              <Plus size={16} /> Add source link
-            </button>
-            {!board.references.length && (
-              <p className={s.muted}>
-                Upload an image or add a source-page link to get started.
-              </p>
-            )}
-            <div className={s.refGrid}>
-              {board.references.map((ref, index) => (
-                <article
-                  key={ref.id}
-                  className={css({
-                    border: "1px solid",
-                    borderColor: "line",
-                    borderRadius: "10px",
-                    overflow: "hidden",
-                  })}
-                >
-                  <ReferenceImage key={ref.image} reference={ref} expand />
-                  <div className={s.row}>
-                    <button
-                      className={s.button}
-                      aria-label={`Move ${ref.title} up`}
-                      disabled={index === 0}
-                      onClick={() =>
-                        setBoard({
-                          ...board,
-                          references: moveReference(
-                            board.references,
-                            index,
-                            -1,
-                          ),
-                        })
-                      }
-                    >
-                      <ArrowUp size={16} />
-                    </button>
-                    <button
-                      className={s.button}
-                      aria-label={`Move ${ref.title} down`}
-                      disabled={index === board.references.length - 1}
-                      onClick={() =>
-                        setBoard({
-                          ...board,
-                          references: moveReference(board.references, index, 1),
-                        })
-                      }
-                    >
-                      <ArrowDown size={16} />
-                    </button>
-                  </div>
-                  <div className={css({ p: "3" })}>
-                    <input
-                      aria-label="Reference title"
-                      className={s.input}
-                      value={ref.title}
-                      onChange={(e) =>
-                        updateRef(ref.id, { title: e.target.value })
-                      }
-                    />
-                    <textarea
-                      aria-label="Reference description"
-                      className={s.textarea}
-                      value={ref.description}
-                      onChange={(e) =>
-                        updateRef(ref.id, { description: e.target.value })
-                      }
-                    />
-                    <input
-                      aria-label="Original source URL"
-                      className={s.input}
-                      placeholder="https:// original source (optional)"
-                      value={ref.sourceUrl ?? ""}
-                      onChange={(e) =>
-                        updateRef(ref.id, {
-                          sourceUrl: e.target.value || undefined,
-                        })
-                      }
-                    />
-                    <input
-                      aria-label="Source attribution"
-                      className={s.input}
-                      placeholder="Source attribution"
-                      value={ref.attribution ?? ""}
-                      onChange={(e) =>
-                        updateRef(ref.id, { attribution: e.target.value })
-                      }
-                    />
-                    {ref.sourceUrl && sourceUrl(ref.sourceUrl) && (
-                      <a href={ref.sourceUrl} target="_blank" rel="noreferrer">
-                        <ExternalLink size={16} /> Open source page
-                      </a>
-                    )}
-                    <button
-                      className={s.dangerButton}
-                      onClick={() =>
-                        setBoard({
-                          ...board,
-                          references: board.references.filter(
-                            (item) => item.id !== ref.id,
-                          ),
-                        })
-                      }
-                    >
-                      <Trash2 size={16} /> Remove
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        </fieldset>
-        <div className={focused ? s.stack : s.preview}>
-          <div className={s.row}>
-            <button
-              className={s.button}
-              aria-pressed={focused}
-              onClick={() => setFocused(!focused)}
-            >
-              {focused ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{" "}
-              {focused ? "Exit preview focus" : "Focus preview"}
-            </button>
-            <label>
-              Preview scale{" "}
-              <select
-                className={s.input}
-                value={zoom}
-                onChange={(e) => setZoom(e.target.value)}
-              >
-                {["Fit", "75%", "100%"].map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label className={s.field}>
-            Preview scenario
-            <select
-              className={s.input}
-              value={scenario}
-              onChange={(event) => setScenario(event.target.value as Scenario)}
-            >
-              {Object.entries(scenarios).map(([key, label]) => (
-                <option value={key} key={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            className={s.button}
-            onClick={() => {
-              setExpandedOpen(true);
-              expanded.current?.showModal();
-            }}
-          >
-            <Maximize2 size={16} /> Expand preview
-          </button>
-          <dialog
-            ref={expanded}
-            aria-label="Expanded preview"
-            onClose={() => setExpandedOpen(false)}
-            className={css({
-              m: "auto",
-              p: "4",
-              w: "min(94vw, 1200px)",
-              maxH: "94vh",
-              bg: "surface",
-              borderRadius: "lg",
-              "&::backdrop": { bg: "#000a" },
-            })}
-          >
-            <button
-              className={s.button}
-              onClick={() => expanded.current?.close()}
-            >
-              Close preview
-            </button>
-            {expandedOpen && (
-              <Playground
-                palette={board.palette}
-                typography={board.typography}
-                visualLanguage={board.visualLanguage}
-                scenario={scenario}
-                sample={sample}
-                content={previewCopy}
-              />
-            )}
-          </dialog>
-          {!focused && (
-            <PaletteVariations
-              board={board}
-              scenario={scenario}
-              change={(set) => {
-                setBoard(withVariations(board, set));
-                setHex({});
-                setErrors({});
-              }}
-              reset={() => {
-                setBoard(withVariations(board, variationsOf(initial)));
-                setHex({});
-                setErrors({});
-              }}
-            />
-          )}
-          <details>
-            <summary>Lobby preview content</summary>
-            <div className={s.row}>
-              {(
-                [
-                  ["title", "Game name"],
-                  ["players", "Player names (comma-separated)"],
-                  ["cta", "Primary action label"],
-                  ["room", "Room code"],
-                ] as const
-              ).map(([key, label]) => (
-                <label className={s.field} key={key}>
-                  {label}
-                  <input
-                    className={s.input}
-                    value={previewCopy[key]}
-                    maxLength={120}
-                    onChange={(e) =>
-                      setPreviewCopy({ ...previewCopy, [key]: e.target.value })
-                    }
-                  />
-                </label>
-              ))}
-            </div>
-            <button
-              className={s.button}
-              onClick={() => {
-                setPreviewCopy(previewDefaults);
-                setSample("");
-              }}
-            >
-              Reset preview content
-            </button>
-          </details>
-          <div className={css({ overflowX: "auto", minW: 0 })}>
-            <div
-              style={{
-                width: zoom === "Fit" ? "100%" : 820,
-                zoom: zoom === "75%" ? 0.75 : 1,
-              }}
-            >
-              <Playground
-                content={previewCopy}
-                scenario={scenario}
-                palette={board.palette}
-                typography={board.typography}
-                visualLanguage={board.visualLanguage}
-                sample={sample}
-              />
             </div>
           </div>
         </div>
-      </div>
+      )}
       <div
         className={css({
           position: "sticky",

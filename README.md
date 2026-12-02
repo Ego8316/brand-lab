@@ -7,6 +7,8 @@ Brand Lab is an open-source, local-only visual identity playground. Collect insp
 Install [Bun](https://bun.sh/), clone this repository, and run these commands from its root.
 
 ```sh
+git clone <repository-url> brand-lab
+cd brand-lab
 bun install
 bun run dev
 ```
@@ -31,6 +33,7 @@ Open <http://127.0.0.1:5173>. For a local production-style build, run `bun run b
 - **Asset workshop** organizes originals by category, tag, and moodboard. Attach a file to several boards without copying it. Detach leaves the file intact. Deletion requires confirmation and is blocked while a saved board uses the image. Uploads must be valid single-frame images, at most 6,000 pixels per side and 20 megapixels.
 - **Style Guide** captures aesthetic rules, examples and prompt notes. Copy a style prompt or an asset brief for manual use in another tool.
 - **JSON** exports or copies the selected board, including current unsaved editor values and the last saved metadata. **Import JSON** accepts a file or pasted document. Review the preview and confirm to create new boards with fresh IDs.
+- **Export Design System** exports brand tokens from a selected draft palette variation. Choose JSON, CSS variables, or a Panda CSS starter config. The exact preview is what Copy and Download deliver. Token exports omit source images, fonts, reference metadata and style prompts.
 - **Create with AI** copies a prompt that you can paste into an assistant yourself. Paste its JSON response back into Brand Lab, review the validation results and check suggested source links.
 
 These instructions are also available from **Help**.
@@ -46,6 +49,19 @@ Bundled examples live in `seed/moodboards.json`. On first run the app copies exa
 Uploaded images live in `.brand-lab/local-assets/`. The entire `.brand-lab/` directory is Git-ignored. To back up or move your workspace, stop the app and copy this directory. JSON includes root-relative asset identifiers such as `/local-assets/<id>.png`. It carries no image bytes. Copy matching files separately to resolve missing images. Deleted references leave their image files on disk.
 
 Workshop metadata is stored in `.brand-lab/assets.json`. Copy it alongside the moodboard JSON and `local-assets/` directory for a full backup. Moodboard JSON carries style-guide fields and asset links. The app does not create a ZIP archive or include image bytes or library metadata with a moodboard export.
+
+## Use exported design tokens
+
+Import the CSS file in the target app and use the included classes like this.
+
+```html
+<h1 class="brand-heading">Ready to play?</h1>
+<button class="brand-button">Join game</button>
+```
+
+For Panda, merge the starter's `theme.extend.tokens` into your existing config, re-run your code generation, and use `css({ bg: "brand.buttonBackground", color: "brand.buttonText", fontFamily: "brandHeading" })`. Keep application status colors in the target project's semantic tokens. JSON and Panda motion values describe timing, and the receiving app must honor reduced-motion preferences when applying animation.
+
+Font exports include family names, weights and system fallbacks. To load an online family, add a Google Fonts CSS2 stylesheet such as `https://fonts.googleapis.com/css2?family=Roboto:wght@400&display=swap` and substitute your selected family and normal weight. For offline use, package properly licensed font files with their license notices. Copying the tokens alone does not install fonts.
 
 ## Quality checks
 

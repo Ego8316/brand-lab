@@ -21,3 +21,5 @@ Palette variation helpers own active ID and derive the compatibility palette. Ke
 Visual-language values are bounded enums and integers. Derive safe scoped CSS variables in the shared visual-language module and honor reduced motion in preview styles. Use the same renderer for preset comparison and normal scenarios.
 
 Keep originals in the existing local-assets directory and metadata in ignored assets.json. Reference stable IDs without duplicating files. Decode uploads locally with bounded Sharp settings and guard deletion against saved references under the store transaction. Style prompts and asset briefs are plain text for manual use.
+
+Generate design-token artifacts from the selected draft variation using shared validation. Keep preview, copy, and downloads on the same serialized output. Brand token exports exclude images and font files and never modify a destination repository.
