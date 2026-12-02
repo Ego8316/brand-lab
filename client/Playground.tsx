@@ -1,3 +1,7 @@
+import {
+  resolvePreviewContent,
+  type PreviewContent,
+} from "../shared/workspace";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Palette, MoodboardInput } from "../shared/types";
 import { previewVariables, scenarios, type Scenario } from "../shared/preview";
@@ -6,11 +10,17 @@ import { css } from "../styled-system/css";
 
 function Lobby({
   sample,
+  content,
   interactive,
 }: {
   sample: string;
+  content?: PreviewContent;
   interactive: boolean;
 }) {
+  const copy = resolvePreviewContent({
+    ...content,
+    title: content?.title || sample,
+  });
   const [players, setPlayers] = useState(3);
   const [seconds, setSeconds] = useState(30);
   const [running, setRunning] = useState(false);
@@ -41,7 +51,7 @@ function Lobby({
               m: "0",
             })}
           >
-            {sample || "Ready to play?"}
+            {copy.title}
           </h2>
           <p>Invite your crew, pick a nickname and get comfortable.</p>
         </div>
@@ -61,7 +71,7 @@ function Lobby({
               letterSpacing: ".1em",
             })}
           >
-            PLAY
+            {copy.room}
           </strong>
         </div>
       </div>
@@ -104,7 +114,10 @@ function Lobby({
             >
               {index + 1}
             </span>
-            <strong>{["Nova", "Mango", "Pixel", "Bubbles"][index]}</strong>
+            <strong>
+              {copy.players[index] ??
+                ["Nova", "Mango", "Pixel", "Bubbles"][index]}
+            </strong>
           </div>
         ))}
       </div>
@@ -132,7 +145,7 @@ function Lobby({
             color: "var(--preview-background)",
           }}
         >
-          Add player
+          {copy.cta}
         </button>
         <button
           disabled={!interactive}
@@ -256,12 +269,14 @@ export function Playground({
   palette,
   typography,
   sample = "",
+  content,
   scenario = "lobby",
   interactive = true,
 }: {
   palette: Palette;
   typography: MoodboardInput["typography"];
   sample?: string;
+  content?: PreviewContent;
   scenario?: Scenario;
   interactive?: boolean;
 }) {
@@ -289,7 +304,7 @@ export function Playground({
       {fontStatus === "unavailable" && (
         <small role="status">Online font unavailable. Using fallback.</small>
       )}
-      <Preview sample={sample} interactive={interactive} />
+      <Preview sample={sample} content={content} interactive={interactive} />
     </section>
   );
 }

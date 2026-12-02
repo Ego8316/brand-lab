@@ -15,6 +15,9 @@ Open <http://127.0.0.1:5173>. For a local production-style build, run `bun run b
 
 ## User guide
 
+- Moodboard cards show local reference images and a font specimen. Open a reference thumbnail for a larger view and press Escape to close it. Use the arrow buttons to reorder references, then save.
+- **Focus preview** hides the edit panels. Choose Fit, 75%, or 100%, or expand the preview in a dialog. Lobby game name, players, room code, and action label are temporary and can be reset.
+
 - **New Moodboard** lets you start with just a name, copy a bundled example, or import JSON. Example copies use the original seed content.
 - **Palette** edits five brand color roles and reports text/background contrast. The lobby updates as soon as a valid color is entered.
 - **Typography** changes the preview fonts and weights. Try your own sample text without renaming the board. Latin font subsets are bundled locally. Font licenses are included in the [font notices](public/font-licenses).

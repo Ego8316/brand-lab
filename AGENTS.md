@@ -13,3 +13,5 @@ Keep preview variables on each preview root. The editor and read-only Compare vi
 The shared font catalog validates Fontsource metadata and gates Google Fonts CSS URLs by family and weight. Keep metadata discovery optional, cache it locally, deduplicate stylesheet loads, and preserve bundled font fallbacks. Online font requests are only for discovery and preview rendering. Persisted imports can retain syntactically valid font names offline.
 
 Before editing, inspect the relevant code, tests and README. Add tests for bug fixes and important behavior. Run `bun run format` as needed and `bun run check` to verify lint, formatting, types, tests and the production build. Review the diff for unintended changes, update documentation, and summarize the changes, checks actually run, results and limitations.
+
+Keep preview focus, zoom, and sample copy in UI state. Route reference reordering through editor history. Only use validated local asset paths for gallery and lightbox images.

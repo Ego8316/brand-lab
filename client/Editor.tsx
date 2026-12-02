@@ -11,7 +11,10 @@ import {
   Upload,
   ExternalLink,
   Plus,
-  ImageOff,
+  ArrowUp,
+  ArrowDown,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { Undo2, Redo2 } from "lucide-react";
 import {
@@ -20,11 +23,13 @@ import {
   moveHistory,
   startHistory,
 } from "../shared/history";
-import { imagePath, sourceUrl } from "../shared/document";
+import { sourceUrl } from "../shared/document";
 import { Typography } from "./Typography";
 import { JsonTools } from "./JsonTools";
 import { api } from "./api";
 import { PaletteExplorer } from "./PaletteExplorer";
+import { ReferenceImage } from "./ReferenceImage";
+import { moveReference, previewDefaults } from "../shared/workspace";
 import { Playground } from "./Playground";
 import { scenarios, type Scenario } from "../shared/preview";
 import { s } from "./styles";
@@ -89,6 +94,11 @@ export function Editor({
     setHex({});
   }
   const [section, setSection] = useState("Overview");
+  const [focused, setFocused] = useState(false);
+  const expanded = useRef<HTMLDialogElement>(null);
+  const [expandedOpen, setExpandedOpen] = useState(false);
+  const [zoom, setZoom] = useState("Fit");
+  const [previewCopy, setPreviewCopy] = useState(previewDefaults);
   const [scenario, setScenario] = useState<Scenario>("lobby");
   const [sample, setSample] = useState("");
   const [hex, setHex] = useState<Partial<Record<PaletteRole, string>>>({});
@@ -270,8 +280,8 @@ export function Editor({
           {message}
         </div>
       )}
-      <div className={s.twoCol}>
-        <fieldset className={s.stack} disabled={busy}>
+      <div className={focused ? s.stack : s.twoCol}>
+        <fieldset className={s.stack} hidden={focused} disabled={busy}>
           <nav className={s.row} aria-label="Editor sections">
             {["Overview", "Palette", "Typography", "References", "JSON"].map(
               (tab) => (
@@ -504,7 +514,7 @@ export function Editor({
               </p>
             )}
             <div className={s.refGrid}>
-              {board.references.map((ref) => (
+              {board.references.map((ref, index) => (
                 <article
                   key={ref.id}
                   className={css({
@@ -514,7 +524,39 @@ export function Editor({
                     overflow: "hidden",
                   })}
                 >
-                  <ReferenceImage key={ref.image} reference={ref} />
+                  <ReferenceImage key={ref.image} reference={ref} expand />
+                  <div className={s.row}>
+                    <button
+                      className={s.button}
+                      aria-label={`Move ${ref.title} up`}
+                      disabled={index === 0}
+                      onClick={() =>
+                        setBoard({
+                          ...board,
+                          references: moveReference(
+                            board.references,
+                            index,
+                            -1,
+                          ),
+                        })
+                      }
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                    <button
+                      className={s.button}
+                      aria-label={`Move ${ref.title} down`}
+                      disabled={index === board.references.length - 1}
+                      onClick={() =>
+                        setBoard({
+                          ...board,
+                          references: moveReference(board.references, index, 1),
+                        })
+                      }
+                    >
+                      <ArrowDown size={16} />
+                    </button>
+                  </div>
                   <div className={css({ p: "3" })}>
                     <input
                       aria-label="Reference title"
@@ -576,7 +618,29 @@ export function Editor({
             </div>
           </section>
         </fieldset>
-        <div className={s.preview}>
+        <div className={focused ? s.stack : s.preview}>
+          <div className={s.row}>
+            <button
+              className={s.button}
+              aria-pressed={focused}
+              onClick={() => setFocused(!focused)}
+            >
+              {focused ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{" "}
+              {focused ? "Exit preview focus" : "Focus preview"}
+            </button>
+            <label>
+              Preview scale{" "}
+              <select
+                className={s.input}
+                value={zoom}
+                onChange={(e) => setZoom(e.target.value)}
+              >
+                {["Fit", "75%", "100%"].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           <label className={s.field}>
             Preview scenario
             <select
@@ -591,12 +655,95 @@ export function Editor({
               ))}
             </select>
           </label>
-          <Playground
-            scenario={scenario}
-            palette={board.palette}
-            typography={board.typography}
-            sample={sample}
-          />
+          <button
+            className={s.button}
+            onClick={() => {
+              setExpandedOpen(true);
+              expanded.current?.showModal();
+            }}
+          >
+            <Maximize2 size={16} /> Expand preview
+          </button>
+          <dialog
+            ref={expanded}
+            aria-label="Expanded preview"
+            onClose={() => setExpandedOpen(false)}
+            className={css({
+              m: "auto",
+              p: "4",
+              w: "min(94vw, 1200px)",
+              maxH: "94vh",
+              bg: "surface",
+              borderRadius: "lg",
+              "&::backdrop": { bg: "#000a" },
+            })}
+          >
+            <button
+              className={s.button}
+              onClick={() => expanded.current?.close()}
+            >
+              Close preview
+            </button>
+            {expandedOpen && (
+              <Playground
+                palette={board.palette}
+                typography={board.typography}
+                scenario={scenario}
+                sample={sample}
+                content={previewCopy}
+              />
+            )}
+          </dialog>
+          <details>
+            <summary>Lobby preview content</summary>
+            <div className={s.row}>
+              {(
+                [
+                  ["title", "Game name"],
+                  ["players", "Player names (comma-separated)"],
+                  ["cta", "Primary action label"],
+                  ["room", "Room code"],
+                ] as const
+              ).map(([key, label]) => (
+                <label className={s.field} key={key}>
+                  {label}
+                  <input
+                    className={s.input}
+                    value={previewCopy[key]}
+                    maxLength={120}
+                    onChange={(e) =>
+                      setPreviewCopy({ ...previewCopy, [key]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+            <button
+              className={s.button}
+              onClick={() => {
+                setPreviewCopy(previewDefaults);
+                setSample("");
+              }}
+            >
+              Reset preview content
+            </button>
+          </details>
+          <div className={css({ overflowX: "auto", minW: 0 })}>
+            <div
+              style={{
+                width: zoom === "Fit" ? "100%" : 820,
+                zoom: zoom === "75%" ? 0.75 : 1,
+              }}
+            >
+              <Playground
+                content={previewCopy}
+                scenario={scenario}
+                palette={board.palette}
+                typography={board.typography}
+                sample={sample}
+              />
+            </div>
+          </div>
         </div>
       </div>
       <div
@@ -643,23 +790,5 @@ export function Editor({
         </div>
       </div>
     </div>
-  );
-}
-function ReferenceImage({ reference }: { reference: ReferenceItem }) {
-  const [missing, setMissing] = useState(false);
-  if (!imagePath(reference.image) || missing)
-    return (
-      <p className={s.row}>
-        <ImageOff size={16} />{" "}
-        {reference.image ? "Image unavailable" : "Source link only"}
-      </p>
-    );
-  return (
-    <img
-      src={reference.image}
-      alt={reference.title}
-      className={s.refImage}
-      onError={() => setMissing(true)}
-    />
   );
 }
