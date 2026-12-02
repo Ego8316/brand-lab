@@ -53,10 +53,10 @@ test("secondary controls expose names and zoom changes only the canvas", () => {
   expect(html).toContain('title="Delete board"');
   expect(html).toContain('disabled=""');
   const zoomed = renderToStaticMarkup(
-    <ZoomCanvas zoom="75%">
+    <ZoomCanvas zoom={75}>
       <p>Preview</p>
     </ZoomCanvas>,
   );
-  expect(zoomed).toContain('style="width:75%"');
+  expect(zoomed).toContain('style="width:640px;zoom:0.75"');
   expect(zoomed).toContain("<p>Preview</p>");
 });

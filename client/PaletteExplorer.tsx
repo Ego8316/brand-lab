@@ -11,8 +11,10 @@ import { s } from "./styles";
 export function PaletteExplorer({
   palette,
   change,
+  expanded,
 }: {
   palette: Palette;
+  expanded?: boolean;
   change: (role: PaletteRole, hex: string) => void;
 }) {
   const [role, setRole] = useState<PaletteRole>("primary");
@@ -20,7 +22,7 @@ export function PaletteExplorer({
   const color = toHsl(palette[role]);
   const hsl = color.s ? color : { ...color, h: grayHue };
   return (
-    <details className={s.stack}>
+    <details className={s.stack} open={expanded || undefined}>
       <summary>Explore color variants</summary>
       <label className={s.field}>
         Color role

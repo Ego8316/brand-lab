@@ -25,6 +25,22 @@ export const defaultVisual: VisualLanguage = {
 };
 export const visualPresets: Record<string, VisualLanguage> = {
   "Clean / flat": { ...defaultVisual, shadow: "none" },
+  "Chunky Cartoon": {
+    ...defaultVisual,
+    outline: "dark",
+    shadow: "hard",
+    button: "raised",
+    borderWidth: 4,
+    offset: 6,
+    icons: "badge",
+  },
+  "Bubble Pop": {
+    ...defaultVisual,
+    radius: "bubbly",
+    button: "flat",
+    motion: "playful",
+  },
+  "Arcade Minimal": { ...defaultVisual, shadow: "none", offset: 0 },
   "Chunky cartoon": {
     ...defaultVisual,
     radius: "bubbly",
@@ -48,6 +64,35 @@ export const visualPresets: Record<string, VisualLanguage> = {
     offset: 5,
   },
 };
+export const featuredPresets = [
+  {
+    key: "Chunky Cartoon",
+    label: "Chunky Cartoon",
+    description: "Bold borders and a hard shadow",
+  },
+  {
+    key: "Bubble Pop",
+    label: "Bubble Pop",
+    description: "Soft panels and pill buttons",
+  },
+  {
+    key: "Neo-brutalist",
+    label: "Neo-Brutalist",
+    description: "Square shapes and dark outlines",
+  },
+  {
+    key: "Arcade Minimal",
+    label: "Arcade Minimal",
+    description: "Clean corners and a flat surface",
+  },
+] as const;
+export function matchingPreset(settings: VisualLanguage) {
+  return featuredPresets.find(({ key }) =>
+    Object.entries(visualPresets[key]).every(
+      ([name, value]) => settings[name as keyof VisualLanguage] === value,
+    ),
+  );
+}
 export const visualOptions = options;
 export function validateVisual(value: unknown): VisualLanguage {
   if (value === undefined) return { ...defaultVisual };
@@ -105,6 +150,10 @@ export function visualVariables(value?: VisualLanguage, reducedMotion = false) {
     ],
     "--visual-border": `${settings.borderWidth}px solid ${outline}`,
     "--visual-shadow": shadow,
+    "--visual-action-radius":
+      settings.radius === "bubbly" && settings.button === "flat"
+        ? "999px"
+        : "var(--visual-radius)",
     "--visual-action-fill":
       settings.button === "outlined"
         ? "var(--preview-background)"

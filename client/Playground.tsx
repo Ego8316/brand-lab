@@ -2,6 +2,7 @@ import {
   resolvePreviewContent,
   type PreviewContent,
 } from "../shared/workspace";
+import { playerPanelTint } from "../shared/previewContrast";
 import { Sparkles } from "lucide-react";
 import { visualVariables, type VisualLanguage } from "../shared/visualLanguage";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -100,7 +101,7 @@ function Lobby({
               display: "flex",
               alignItems: "center",
               gap: "3",
-              bg: "rgba(255,255,255,.13)",
+              bg: "var(--preview-panel-tint)",
             })}
           >
             <span
@@ -306,6 +307,7 @@ export function Playground({
         {
           ...previewVariables(palette, typography),
           ...visualVariables(visualLanguage),
+          "--preview-panel-tint": `rgba(255,255,255,${playerPanelTint})`,
         } as CSSProperties
       }
       className={css({
@@ -320,7 +322,7 @@ export function Playground({
         },
         "& button[data-preview-action]": {
           border: "var(--visual-border)",
-          borderRadius: "var(--visual-radius)",
+          borderRadius: "var(--visual-action-radius)",
           boxShadow: "var(--visual-action-shadow)",
           bg: "var(--visual-action-fill) !important",
           color: "var(--visual-action-ink) !important",

@@ -1,26 +1,32 @@
 import {
   useId,
+  useEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, Minus, Plus, X } from "lucide-react";
 import { css } from "../styled-system/css";
+import { canvasScale, stepZoom, type Zoom } from "../shared/canvas";
+export type { Zoom } from "../shared/canvas";
 import { s } from "./styles";
 
 export function IconButton({
   label,
   danger,
+  ref,
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
   danger?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
 }) {
   return (
     <button
       {...props}
+      ref={ref}
       type="button"
       aria-label={label}
       title={label}
@@ -101,59 +107,129 @@ export function Actions({
   );
 }
 
-export type Zoom = "Fit" | "75%" | "100%";
 export function CanvasZoom({
   zoom,
   change,
+  fit = 1,
 }: {
   zoom: Zoom;
   change: (zoom: Zoom) => void;
+  fit?: number;
 }) {
+  const actual = zoom === "Fit" ? Math.round(fit * 100) : zoom;
   return (
-    <label className={s.toolbarField}>
-      Zoom
+    <div className={s.toolbar} role="group" aria-label="Canvas zoom">
+      <IconButton
+        label="Zoom out"
+        disabled={actual <= 25}
+        onClick={() => change(stepZoom(zoom, fit, -1))}
+      >
+        <Minus size={17} />
+      </IconButton>
       <select
         aria-label="Preview scale"
-        className={s.input}
+        className={s.zoomSelect}
         value={zoom}
-        onChange={(e) => change(e.target.value as Zoom)}
+        onChange={(e) =>
+          change(e.target.value === "Fit" ? "Fit" : Number(e.target.value))
+        }
       >
-        {(["Fit", "75%", "100%"] as const).map((value) => (
-          <option key={value}>{value}</option>
-        ))}
+        <option value="Fit">Fit</option>
+        <option value={75}>75%</option>
+        <option value={100}>100%</option>
+        {typeof zoom === "number" && zoom !== 75 && zoom !== 100 && (
+          <option value={zoom}>{zoom}%</option>
+        )}
       </select>
-    </label>
+      <IconButton
+        label="Zoom in"
+        disabled={actual >= 200}
+        onClick={() => change(stepZoom(zoom, fit, 1))}
+      >
+        <Plus size={17} />
+      </IconButton>
+    </div>
   );
 }
 export function ZoomCanvas({
   zoom,
   children,
+  compact = false,
+  onFit,
 }: {
   zoom: Zoom;
   children: ReactNode;
+  compact?: boolean;
+  onFit?: (fit: number) => void;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(640);
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width > 0) {
+        setAvailable(width);
+        onFit?.(canvasScale(width, "Fit", compact).scale);
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [compact, onFit]);
+  const { width, scale } = canvasScale(available, zoom, compact);
   return (
-    <div
-      className={css({
-        overflowX: "auto",
-        minW: 0,
-        borderRadius: "panel",
-        bg: "canvas",
-      })}
-    >
-      <div
-        className={css({ mx: "auto" })}
-        style={{
-          width:
-            zoom === "75%"
-              ? "75%"
-              : zoom === "100%"
-                ? "max(100%, 640px)"
-                : "100%",
-        }}
-      >
-        {children}
+    <div ref={root} className={compact ? s.compareStage : s.stage}>
+      <div className={s.stageTrack}>
+        <div className={s.artboard} style={{ width, zoom: scale }}>
+          {children}
+        </div>
       </div>
     </div>
+  );
+}
+
+export function InspectorDialog({
+  title,
+  trigger,
+  children,
+}: {
+  title: string;
+  trigger: string;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={s.button}
+        onClick={() => dialog.current?.showModal()}
+      >
+        {trigger}
+      </button>
+      <dialog
+        ref={dialog}
+        className={s.inspectorDialog}
+        aria-labelledby={id}
+        onClose={() => button.current?.focus()}
+      >
+        <header className={s.compareHeading}>
+          <h2 className={s.sectionTitle} id={id}>
+            {title}
+          </h2>
+          <IconButton
+            label="Close dialog"
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={18} />
+          </IconButton>
+        </header>
+        <div className={s.dialogBody}>{children}</div>
+      </dialog>
+    </>
   );
 }

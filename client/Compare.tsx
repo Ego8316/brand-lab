@@ -22,6 +22,7 @@ export function Compare({
   const [selected, select] = useState<[string, string]>(["", ""]);
   const [scenario, setScenario] = useState<Scenario>("lobby");
   const [zoom, setZoom] = useState<Zoom>("Fit");
+  const [fit, setFit] = useState(1);
   const [status, setStatus] = useState("");
   const ids = comparisonIds(
     boards.map((board) => board.id),
@@ -51,7 +52,7 @@ export function Compare({
                 ))}
               </select>
             </label>
-            <CanvasZoom zoom={zoom} change={setZoom} />
+            <CanvasZoom zoom={zoom} change={setZoom} fit={fit} />
             <IconButton
               label="Swap sides"
               onClick={() => select([ids[1], ids[0]])}
@@ -73,7 +74,7 @@ export function Compare({
               const board = boards.find((item) => item.id === id);
               if (!board) return null;
               return (
-                <article className={s.stack} key={index}>
+                <article className={s.comparePane} key={index}>
                   <div className={s.compareHeading}>
                     <label className={s.toolbarField}>
                       Moodboard {index === 0 ? "A" : "B"}
@@ -102,7 +103,7 @@ export function Compare({
                       <Pencil size={18} />
                     </IconButton>
                   </div>
-                  <ZoomCanvas zoom={zoom}>
+                  <ZoomCanvas compact zoom={zoom} onFit={setFit}>
                     <Playground
                       palette={board.palette}
                       typography={board.typography}

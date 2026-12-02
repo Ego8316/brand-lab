@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Moodboard, PaletteRole, ReferenceItem } from "../shared/types";
-import { contrastRatio, normalizeHex, paletteRoles } from "../shared/types";
+import { isHexColor, normalizeHex, paletteRoles } from "../shared/types";
 import { css } from "../styled-system/css";
 import {
   ArrowLeft,
@@ -10,6 +10,8 @@ import {
   Pencil,
   FileJson,
   SlidersHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   Expand,
   Save,
   Trash2,
@@ -39,6 +41,8 @@ import {
   withPalette,
   withVariations,
 } from "../shared/paletteVariations";
+import { ContrastFeedback } from "./ContrastFeedback";
+import { InspectorDialog } from "./StudioControls";
 import { PaletteExplorer } from "./PaletteExplorer";
 import {
   Actions,
@@ -124,6 +128,24 @@ export function Editor({
   const [newReference, setNewReference] = useState("");
   const referenceInput = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [fit, setFit] = useState(1);
+  const focusButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    function escape(event: KeyboardEvent) {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      setFocused(false);
+      requestAnimationFrame(() => focusButton.current?.focus());
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [focused]);
   const expanded = useRef<HTMLDialogElement>(null);
   const [expandedOpen, setExpandedOpen] = useState(false);
   const [zoom, setZoom] = useState<Zoom>("Fit");
@@ -135,7 +157,9 @@ export function Editor({
   const [errors, setErrors] = useState<Partial<Record<PaletteRole, string>>>(
     {},
   );
-  const invalid = Object.values(errors).some(Boolean);
+  const invalid = Object.values(hex).some(
+    (value) => value !== undefined && !normalizeHex(value),
+  );
   const dirty =
     invalid || isDirty({ ...board, updatedAt: initial.updatedAt }, initial);
   useEffect(() => {
@@ -143,10 +167,6 @@ export function Editor({
   }, [dirty, onDirty]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const ratio = useMemo(
-    () => contrastRatio(board.palette.text, board.palette.background),
-    [board.palette],
-  );
   const setColor = (role: PaletteRole, value: string) => {
     setHex((current) => ({ ...current, [role]: value }));
     const normalized = normalizeHex(value);
@@ -204,6 +224,7 @@ export function Editor({
       tabIndex={0}
       role="region"
       aria-label="Moodboard editing workspace"
+      data-studio-focus={focused ? "true" : undefined}
       onChangeCapture={(event) => track(event.target, event.timeStamp)}
       onClickCapture={(event) => {
         if (!(
@@ -308,7 +329,7 @@ export function Editor({
           </Actions>
           <button
             className={s.primaryButton}
-            disabled={busy || Object.values(errors).some(Boolean)}
+            disabled={busy || invalid}
             onClick={async () => {
               setBusy(true);
               try {
@@ -360,10 +381,10 @@ export function Editor({
           />
         </div>
       ) : (
-        <div className={focused ? s.stack : s.studio}>
+        <div className={focused || collapsed ? s.stack : s.studio}>
           <aside
             className={s.inspector}
-            hidden={focused}
+            hidden={focused || collapsed}
             aria-label="Design inspector"
           >
             <button
@@ -511,7 +532,7 @@ export function Editor({
                   <div
                     className={css({
                       display: "grid",
-                      gridTemplateColumns: "36px 1fr auto",
+                      gridTemplateColumns: "48px minmax(0, 1fr) 40px",
                       gap: "2",
                       alignItems: "center",
                       mb: "3",
@@ -524,8 +545,8 @@ export function Editor({
                       value={board.palette[role]}
                       onChange={(e) => setColor(role, e.target.value)}
                       className={css({
-                        w: "36px",
-                        h: "36px",
+                        w: "48px",
+                        h: "44px",
                         border: "0",
                         p: "0",
                         bg: "transparent",
@@ -540,7 +561,28 @@ export function Editor({
                         aria-invalid={Boolean(errors[role])}
                         className={s.input}
                         value={hex[role] ?? board.palette[role]}
-                        onChange={(e) => setColor(role, e.target.value)}
+                        spellCheck={false}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          if (isHexColor(value.trim())) setColor(role, value);
+                          else {
+                            setHex((current) => ({
+                              ...current,
+                              [role]: value,
+                            }));
+                            setErrors((current) => ({
+                              ...current,
+                              [role]: undefined,
+                            }));
+                          }
+                        }}
+                        onBlur={(event) => {
+                          if (hex[role] !== undefined)
+                            setColor(role, event.target.value);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") event.currentTarget.blur();
+                        }}
                       />
                     </label>
                     <IconButton
@@ -561,19 +603,22 @@ export function Editor({
                     )}
                   </div>
                 ))}
-                <p className={s.muted}>
-                  Text/background contrast:{" "}
-                  <strong>{ratio.toFixed(2)}:1</strong> —{" "}
-                  {ratio >= 7
-                    ? "AAA"
-                    : ratio >= 4.5
-                      ? "AA for normal text"
-                      : ratio >= 3
-                        ? "large text only"
-                        : "fails WCAG text guidance"}
-                  .
-                </p>
-                <PaletteExplorer palette={board.palette} change={setColor} />
+                <ContrastFeedback
+                  palette={board.palette}
+                  scenario={scenario}
+                  outlined={board.visualLanguage?.button === "outlined"}
+                  apply={setColor}
+                />
+                <InspectorDialog
+                  title="Advanced color controls"
+                  trigger="Explore hue, saturation & lightness"
+                >
+                  <PaletteExplorer
+                    palette={board.palette}
+                    change={setColor}
+                    expanded
+                  />
+                </InspectorDialog>
               </section>
               <section
                 data-inspector-panel
@@ -807,7 +852,6 @@ export function Editor({
           <div className={focused ? s.stack : s.canvas}>
             <div className={s.canvasToolbar}>
               <label className={s.toolbarField}>
-                Scenario
                 <select
                   className={s.input}
                   aria-label="Preview scenario"
@@ -824,7 +868,22 @@ export function Editor({
                   ))}
                 </select>
               </label>
-              <CanvasZoom zoom={zoom} change={setZoom} />
+              <CanvasZoom zoom={zoom} change={setZoom} fit={fit} />
+              {!focused && (
+                <span className={s.collapseDesktop}>
+                  <IconButton
+                    label={collapsed ? "Show inspector" : "Hide inspector"}
+                    aria-expanded={!collapsed}
+                    onClick={() => setCollapsed(!collapsed)}
+                  >
+                    {collapsed ? (
+                      <PanelLeftOpen size={18} />
+                    ) : (
+                      <PanelLeftClose size={18} />
+                    )}
+                  </IconButton>
+                </span>
+              )}
               {section === "Typography" && (
                 <button
                   className={s.button}
@@ -834,6 +893,7 @@ export function Editor({
                 </button>
               )}
               <IconButton
+                ref={focusButton}
                 label={focused ? "Exit preview focus" : "Focus preview"}
                 aria-pressed={focused}
                 onClick={() => setFocused(!focused)}
@@ -850,12 +910,13 @@ export function Editor({
                 <Expand size={18} />
               </IconButton>
             </div>
-            <div
-              hidden={section !== "Typography" || gamePreview}
-              ref={setTypeCanvas}
-            />
+            <div hidden={section !== "Typography" || gamePreview}>
+              <ZoomCanvas zoom={zoom} onFit={setFit}>
+                <div ref={setTypeCanvas} />
+              </ZoomCanvas>
+            </div>
             <div hidden={section === "Typography" && !gamePreview}>
-              <ZoomCanvas zoom={zoom}>
+              <ZoomCanvas zoom={zoom} onFit={setFit}>
                 <Playground
                   content={previewCopy}
                   scenario={scenario}
