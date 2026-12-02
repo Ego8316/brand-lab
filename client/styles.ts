@@ -58,6 +58,7 @@ export const s = {
     flexWrap: "wrap",
   }),
   navButton: css({
+    "&[aria-current=page]": { bg: "canvas", fontWeight: "700" },
     bg: "transparent",
     border: "0",
     color: "ink",

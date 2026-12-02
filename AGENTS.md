@@ -6,4 +6,10 @@ Use Bun, Elysia, React, strict TypeScript, Vite, Panda CSS and named Lucide Reac
 
 Keep servers bound to 127.0.0.1. Validate JSON imports and file uploads. Never commit user uploads or overwrite user content without permission. Changes to examples belong in the seed directory.
 
+Editor history holds up to 100 snapshots per mounted moodboard. Group related input events, clear redo on a divergent edit, and preserve history across saves. Opening another board or an imported board starts a fresh history. Scope shortcuts to the editor workspace and leave native undo and redo to text inputs and contenteditable fields.
+
+Keep preview variables on each preview root. The editor and read-only Compare view share the same scenario registry. Compare uses saved boards and one scenario for both sides. Put HEX/HSL conversion and variant logic in the shared color utilities and test changes there.
+
+The shared font catalog validates Fontsource metadata and gates Google Fonts CSS URLs by family and weight. Keep metadata discovery optional, cache it locally, deduplicate stylesheet loads, and preserve bundled font fallbacks. Online font requests are only for discovery and preview rendering. Persisted imports can retain syntactically valid font names offline.
+
 Before editing, inspect the relevant code, tests and README. Add tests for bug fixes and important behavior. Run `bun run format` as needed and `bun run check` to verify lint, formatting, types, tests and the production build. Review the diff for unintended changes, update documentation, and summarize the changes, checks actually run, results and limitations.

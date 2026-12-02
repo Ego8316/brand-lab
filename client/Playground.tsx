@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Palette, MoodboardInput } from "../shared/types";
+import { previewVariables, scenarios, type Scenario } from "../shared/preview";
+import { usePreviewFonts } from "./fontLoader";
 import { css } from "../styled-system/css";
 
-export function Playground({
-  palette,
-  typography,
+function Lobby({
   sample,
+  interactive,
 }: {
-  palette: Palette;
-  typography: MoodboardInput["typography"];
   sample: string;
+  interactive: boolean;
 }) {
   const [players, setPlayers] = useState(3);
   const [seconds, setSeconds] = useState(30);
@@ -19,22 +19,8 @@ export function Playground({
     const timer = setInterval(() => setSeconds((value) => value - 1), 1000);
     return () => clearInterval(timer);
   }, [running, seconds]);
-  const box = css({
-    borderRadius: "22px",
-    p: { base: "5", md: "8" },
-    overflow: "hidden",
-    minH: "570px",
-  });
   return (
-    <section
-      className={box}
-      style={{
-        color: palette.text,
-        background: palette.background,
-        fontFamily: `"${typography.body}", sans-serif`,
-        fontWeight: typography.bodyWeight ?? 400,
-      }}
-    >
+    <div>
       <div
         className={css({
           display: "flex",
@@ -49,10 +35,6 @@ export function Playground({
             PARTY LOBBY
           </p>
           <h2
-            style={{
-              fontFamily: `"${typography.heading}", sans-serif`,
-              fontWeight: typography.headingWeight ?? 400,
-            }}
             className={css({
               fontSize: { base: "4xl", md: "5xl" },
               lineHeight: ".95",
@@ -113,8 +95,11 @@ export function Playground({
                 fontWeight: "800",
               })}
               style={{
-                background: index % 2 ? palette.secondary : palette.primary,
-                color: palette.background,
+                background:
+                  index % 2
+                    ? "var(--preview-secondary)"
+                    : "var(--preview-primary)",
+                color: "var(--preview-background)",
               }}
             >
               {index + 1}
@@ -132,6 +117,7 @@ export function Playground({
         })}
       >
         <button
+          disabled={!interactive}
           onClick={() => setPlayers((value) => (value === 4 ? 2 : value + 1))}
           className={css({
             border: "0",
@@ -141,11 +127,15 @@ export function Playground({
             fontWeight: "800",
             cursor: "pointer",
           })}
-          style={{ background: palette.primary, color: palette.background }}
+          style={{
+            background: "var(--preview-primary)",
+            color: "var(--preview-background)",
+          }}
         >
           Add player
         </button>
         <button
+          disabled={!interactive}
           onClick={() => setRunning((value) => !value)}
           className={css({
             px: "5",
@@ -160,6 +150,7 @@ export function Playground({
           {running ? "Pause" : "Start timer"}
         </button>
         <button
+          disabled={!interactive}
           onClick={() => {
             setSeconds(30);
             setRunning(false);
@@ -182,11 +173,123 @@ export function Playground({
             py: "2",
             borderRadius: "12px",
           })}
-          style={{ background: palette.accent, color: palette.background }}
+          style={{
+            background: "var(--preview-accent)",
+            color: "var(--preview-background)",
+          }}
         >
           {seconds}s
         </strong>
       </div>
+    </div>
+  );
+}
+const action = css({
+  bg: "var(--preview-primary)",
+  color: "var(--preview-background)",
+  borderRadius: "lg",
+  p: "3",
+  fontWeight: "700",
+});
+const heading = css({ fontSize: "3xl", mb: "4" });
+function Selection({ interactive }: { interactive: boolean }) {
+  const [game, setGame] = useState("");
+  return (
+    <>
+      <h2 className={heading}>Pick your game</h2>
+      <div className={css({ display: "grid", gap: "4" })}>
+        {[
+          ["Meteor Dash", "Dodge falling meteors and race to the finish."],
+          ["Snack Stack", "Build the tallest tower before time runs out."],
+        ].map(([title, description]) => (
+          <article
+            key={title}
+            className={css({
+              border: "2px solid var(--preview-secondary)",
+              borderRadius: "lg",
+              p: "4",
+            })}
+          >
+            <h3>{title}</h3>
+            <p>{description}</p>
+            <button
+              disabled={!interactive}
+              className={action}
+              onClick={() => setGame(title)}
+            >
+              {game === title ? "Selected" : "Select game"}
+            </button>
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+function Results({ interactive }: { interactive: boolean }) {
+  const [replay, setReplay] = useState(false);
+  return (
+    <>
+      <h2 className={heading}>Nova wins!</h2>
+      <p>What a round. That was a new high score!</p>
+      <strong
+        className={css({
+          display: "block",
+          color: "var(--preview-accent)",
+          fontSize: "5xl",
+          my: "6",
+        })}
+      >
+        2,450
+      </strong>
+      <button
+        disabled={!interactive}
+        className={action}
+        onClick={() => setReplay(true)}
+      >
+        {replay ? "Replay ready" : "Replay"}
+      </button>
+    </>
+  );
+}
+const previews = { lobby: Lobby, selection: Selection, results: Results };
+export function Playground({
+  palette,
+  typography,
+  sample = "",
+  scenario = "lobby",
+  interactive = true,
+}: {
+  palette: Palette;
+  typography: MoodboardInput["typography"];
+  sample?: string;
+  scenario?: Scenario;
+  interactive?: boolean;
+}) {
+  const fontStatus = usePreviewFonts(typography);
+  const Preview = previews[scenario];
+  return (
+    <section
+      aria-label={scenarios[scenario]}
+      style={previewVariables(palette, typography) as CSSProperties}
+      className={css({
+        borderRadius: "2xl",
+        p: { base: "4", md: "6" },
+        minH: "420px",
+        overflowWrap: "anywhere",
+        color: "var(--preview-text)",
+        bg: "var(--preview-background)",
+        fontFamily: "var(--preview-body)",
+        fontWeight: "var(--preview-body-weight)",
+        "& :is(h2, h3)": {
+          fontFamily: "var(--preview-heading)",
+          fontWeight: "var(--preview-heading-weight)",
+        },
+      })}
+    >
+      {fontStatus === "unavailable" && (
+        <small role="status">Online font unavailable. Using fallback.</small>
+      )}
+      <Preview sample={sample} interactive={interactive} />
     </section>
   );
 }

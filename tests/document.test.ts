@@ -54,6 +54,6 @@ test("reports malformed JSON, unknown versions and specific invalid fields", () 
     parseDocument(exampleDocument.replace("#FFFFFF", "red")),
   ).toThrow("palette.text");
   expect(() =>
-    parseDocument(exampleDocument.replace("Lilita One", "Unknown")),
+    parseDocument(exampleDocument.replace("Lilita One", "Invalid;Font")),
   ).toThrow("typography.heading");
 });

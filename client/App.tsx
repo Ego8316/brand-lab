@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Moodboard, MoodboardInput } from "../shared/types";
 import { CircleHelp, Images, Plus, FileJson } from "lucide-react";
+import { Compare } from "./Compare";
+import { Columns2 } from "lucide-react";
 import { Create } from "./Create";
 import { api } from "./api";
 import { Editor } from "./Editor";
@@ -18,9 +20,9 @@ export default function App() {
   const [boards, setBoards] = useState<Moodboard[]>([]);
   const [selected, setSelected] = useState<Moodboard | null>(null);
   const [error, setError] = useState("");
-  const [page, setPage] = useState<"gallery" | "scratch" | "json" | "help">(
-    "gallery",
-  );
+  const [page, setPage] = useState<
+    "gallery" | "scratch" | "json" | "help" | "compare"
+  >("gallery");
   const [examples, setExamples] = useState<Moodboard[]>([]);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -78,13 +80,36 @@ export default function App() {
       <aside className={s.sidebar}>
         <strong className={s.brand}>Brand Lab</strong>
         <nav className={s.nav} aria-label="Primary">
-          <button className={s.navButton} onClick={() => navigate("gallery")}>
+          <button
+            className={s.navButton}
+            aria-current={selected || page === "gallery" ? "page" : undefined}
+            onClick={() => navigate("gallery")}
+          >
             <Images size={18} /> Moodboards
           </button>
-          <button className={s.navButton} onClick={() => navigate("scratch")}>
+          <button
+            className={s.navButton}
+            aria-current={
+              !selected && (page === "scratch" || page === "json")
+                ? "page"
+                : undefined
+            }
+            onClick={() => navigate("scratch")}
+          >
             <Plus size={18} /> New Moodboard
           </button>
-          <button className={s.navButton} onClick={() => navigate("help")}>
+          <button
+            className={s.navButton}
+            aria-current={!selected && page === "compare" ? "page" : undefined}
+            onClick={() => navigate("compare")}
+          >
+            <Columns2 size={18} /> Compare
+          </button>
+          <button
+            className={s.navButton}
+            aria-current={!selected && page === "help" ? "page" : undefined}
+            onClick={() => navigate("help")}
+          >
             <CircleHelp size={18} /> Help
           </button>
         </nav>
@@ -100,7 +125,7 @@ export default function App() {
           <Editor
             key={selected.id}
             initial={selected}
-            onBack={() => navigate("gallery")}
+            onBack={() => navigate(page === "compare" ? "compare" : "gallery")}
             onDirty={setDirty}
             onSave={async (board) => {
               const saved = await api.update(board.id, inputOf(board));
@@ -137,6 +162,8 @@ export default function App() {
               setSelected(imported[0]);
             }}
           />
+        ) : page === "compare" ? (
+          <Compare boards={boards} open={setSelected} />
         ) : page === "help" ? (
           <section className={s.panel}>
             <h1 className={s.title}>Using Brand Lab</h1>

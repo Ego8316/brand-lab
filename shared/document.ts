@@ -6,15 +6,9 @@ import {
   type Palette,
 } from "./types";
 
-export const fonts = [
-  "Lilita One",
-  "Fredoka",
-  "Nunito",
-  "Outfit",
-  "Titan One",
-  "Bricolage Grotesque",
-  "DM Sans",
-];
+import { bundledFamilies, validFamily, validWeight } from "./fontCatalog";
+
+export const fonts = bundledFamilies;
 export const weights = (font: string) =>
   ["Lilita One", "Titan One"].includes(font) ? [400] : [400, 700];
 export const defaults = { heading: "Lilita One", body: "Fredoka" };
@@ -79,16 +73,17 @@ export function validateBoard(value: unknown, legacy = false): MoodboardInput {
   const typography: MoodboardInput["typography"] = { ...defaults };
   for (const role of ["heading", "body"] as const) {
     const font = type[role] ?? defaults[role];
-    if (typeof font !== "string" || !fonts.includes(font))
-      throw new Error(`typography.${role} must be one of ${fonts.join(", ")}`);
+    if (!validFamily(font))
+      throw new Error(`typography.${role} must be a valid font family name`);
     typography[role] = font;
     const key = `${role}Weight` as const;
     const weight = type[key];
     if (weight !== undefined) {
-      if (typeof weight !== "number" || !weights(font).includes(weight))
-        throw new Error(
-          `typography.${key} must be ${weights(font).join(" or ")} for ${font}`,
-        );
+      if (
+        !validWeight(weight) ||
+        (fonts.includes(font) && !weights(font).includes(weight))
+      )
+        throw new Error(`typography.${key} is unsupported for ${font}`);
       typography[key] = weight;
     }
   }

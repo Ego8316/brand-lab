@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Moodboard, PaletteRole, ReferenceItem } from "../shared/types";
 import { contrastRatio, normalizeHex, paletteRoles } from "../shared/types";
 import { css } from "../styled-system/css";
@@ -13,11 +13,20 @@ import {
   Plus,
   ImageOff,
 } from "lucide-react";
+import { Undo2, Redo2 } from "lucide-react";
+import {
+  editHistory,
+  isDirty,
+  moveHistory,
+  startHistory,
+} from "../shared/history";
 import { imagePath, sourceUrl } from "../shared/document";
 import { Typography } from "./Typography";
 import { JsonTools } from "./JsonTools";
 import { api } from "./api";
+import { PaletteExplorer } from "./PaletteExplorer";
 import { Playground } from "./Playground";
+import { scenarios, type Scenario } from "../shared/preview";
 import { s } from "./styles";
 
 export function Editor({
@@ -35,8 +44,52 @@ export function Editor({
   onDuplicate: (board: Moodboard) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const [board, setBoard] = useState(initial);
+  const [history, setHistory] = useState(() => startHistory(initial));
+  const board = history.present;
+  const group = useRef<{
+    target: EventTarget;
+    token: object;
+    at: number;
+  } | null>(null);
+  function track(target: EventTarget, now: number) {
+    if (!(
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+    )) {
+      group.current = null;
+      return;
+    }
+    const previous = group.current;
+    group.current = {
+      target,
+      at: now,
+      token:
+        previous?.target === target &&
+        ((target instanceof HTMLInputElement &&
+          ["color", "range"].includes(target.type)) ||
+          now - previous.at < 750)
+          ? previous.token
+          : {},
+    };
+  }
+  function setBoard(next: Moodboard | ((board: Moodboard) => Moodboard)) {
+    const token = group.current?.token;
+    setHistory((current) =>
+      editHistory(
+        current,
+        typeof next === "function" ? next(current.present) : next,
+        token,
+      ),
+    );
+  }
+  function travel(direction: "undo" | "redo") {
+    group.current = null;
+    setHistory((current) => moveHistory(current, direction));
+    setErrors({});
+    setHex({});
+  }
   const [section, setSection] = useState("Overview");
+  const [scenario, setScenario] = useState<Scenario>("lobby");
   const [sample, setSample] = useState("");
   const [hex, setHex] = useState<Partial<Record<PaletteRole, string>>>({});
   const [failure, setFailure] = useState("");
@@ -44,7 +97,8 @@ export function Editor({
     {},
   );
   const invalid = Object.values(errors).some(Boolean);
-  const dirty = invalid || JSON.stringify(board) !== JSON.stringify(initial);
+  const dirty =
+    invalid || isDirty({ ...board, updatedAt: initial.updatedAt }, initial);
   useEffect(() => {
     onDirty(dirty);
   }, [dirty, onDirty]);
@@ -108,7 +162,40 @@ export function Editor({
     }
   };
   return (
-    <>
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Moodboard editing workspace"
+      onChangeCapture={(event) => track(event.target, event.timeStamp)}
+      onClickCapture={(event) => {
+        if (!(
+          event.target instanceof HTMLInputElement &&
+          ["color", "range"].includes(event.target.type)
+        ))
+          group.current = null;
+      }}
+      onPointerDownCapture={() => {
+        group.current = null;
+      }}
+      onBlurCapture={() => {
+        group.current = null;
+      }}
+      onKeyDown={(event) => {
+        const target = event.target;
+        if (
+          busy ||
+          event.altKey ||
+          !(event.ctrlKey || event.metaKey) ||
+          !(target instanceof HTMLElement) ||
+          target.closest("input, textarea, select, [contenteditable]")
+        )
+          return;
+        const key = event.key.toLowerCase();
+        if (key !== "z" && !(event.ctrlKey && key === "y")) return;
+        event.preventDefault();
+        travel(key === "y" || event.shiftKey ? "redo" : "undo");
+      }}
+    >
       <div className={s.header}>
         <div>
           <button className={s.button} disabled={busy} onClick={onBack}>
@@ -149,7 +236,12 @@ export function Editor({
               setBusy(true);
               try {
                 setFailure("");
-                setBoard(await onSave(board));
+                const saved = await onSave(board);
+                setHistory((current) => ({
+                  ...current,
+                  present: saved,
+                  group: undefined,
+                }));
                 setHex({});
                 setMessage("Saved locally");
               } catch (error) {
@@ -220,6 +312,7 @@ export function Editor({
               </span>
               <input
                 className={s.input}
+                key={history.revision}
                 defaultValue={board.tags.join(", ")}
                 onChange={(e) =>
                   setBoard({
@@ -238,6 +331,7 @@ export function Editor({
               </span>
               <textarea
                 className={s.textarea}
+                key={history.revision}
                 defaultValue={board.designNotes.join("\n")}
                 onChange={(e) =>
                   setBoard({
@@ -338,17 +432,25 @@ export function Editor({
                     : "fails WCAG text guidance"}
               .
             </p>
+            <PaletteExplorer palette={board.palette} change={setColor} />
           </section>
           <section hidden={section !== "Typography"} className={s.panel}>
             <h2>Typography</h2>
-            <Typography
-              value={board.typography}
-              change={(typography) => setBoard({ ...board, typography })}
-              sample={sample}
-              setSample={setSample}
-            />
+            {section === "Typography" && (
+              <Typography
+                value={board.typography}
+                change={(typography) => setBoard({ ...board, typography })}
+                sample={sample}
+                setSample={setSample}
+              />
+            )}
           </section>
-          {section === "JSON" && <JsonTools board={board} invalid={invalid} />}
+          {section === "JSON" && (
+            <JsonTools
+              board={{ ...board, updatedAt: initial.updatedAt }}
+              invalid={invalid}
+            />
+          )}
           <section hidden={section !== "References"} className={s.panel}>
             <div
               className={css({
@@ -475,14 +577,72 @@ export function Editor({
           </section>
         </fieldset>
         <div className={s.preview}>
+          <label className={s.field}>
+            Preview scenario
+            <select
+              className={s.input}
+              value={scenario}
+              onChange={(event) => setScenario(event.target.value as Scenario)}
+            >
+              {Object.entries(scenarios).map(([key, label]) => (
+                <option value={key} key={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <Playground
+            scenario={scenario}
             palette={board.palette}
             typography={board.typography}
             sample={sample}
           />
         </div>
       </div>
-    </>
+      <div
+        className={css({
+          position: "sticky",
+          bottom: "3",
+          display: "flex",
+          justifyContent: "end",
+          gap: "2",
+          mt: "5",
+          pointerEvents: "none",
+        })}
+      >
+        <div
+          className={css({
+            display: "flex",
+            gap: "2",
+            pointerEvents: "auto",
+            shadow: "panel",
+            bg: "surface",
+            borderRadius: "lg",
+          })}
+          role="group"
+          aria-label="Edit history"
+        >
+          <button
+            className={s.button}
+            aria-label="Undo"
+            title="Undo (Ctrl+Z or Cmd+Z)"
+            disabled={busy || !history.past.length}
+            onClick={() => travel("undo")}
+          >
+            <Undo2 size={16} />
+          </button>
+          <button
+            className={s.button}
+            aria-label="Redo"
+            title="Redo (Ctrl+Y or Ctrl/Cmd+Shift+Z)"
+            disabled={busy || !history.future.length}
+            onClick={() => travel("redo")}
+          >
+            <Redo2 size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 function ReferenceImage({ reference }: { reference: ReferenceItem }) {
